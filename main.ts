@@ -12,6 +12,7 @@ import { buildValueModel, predictIfLaunchValue } from './src/value-model.ts';
 import { ageDays, boardIssue, parseSnapshot, type BoardRow, type Snapshot } from './lib/model.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
 
+import { stripTypeScriptTypes } from 'node:module';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const TEXT_MAX_BYTES = 65_536;
 const SCREENSHOT_CAPS = { max: 4, max_bytes: 524_288 };
@@ -220,6 +221,25 @@ function copyFiles(from: string, to: string): string[] {
 }
 
 copyFiles(join(here, 'dashboard'), join(out, 'dashboard'));
+
+// Transpile the shared evaluator without changing its source or duplicating its formulas.
+// Only constant bindings are exposed as user assumptions; risk keeps its age/TVL premiums.
+const farmSource = stripTypeScriptTypes(readFileSync(join(here, 'src/farm.ts'), 'utf8'), { mode: 'strip' })
+  // Remove empty type-erasure placeholders while retaining readable source formatting.
+  .replace(/^[ \t]*\n/gm, '')
+  .replace(/^export /gm, '')
+  .replace(/^const TBILL_RATE = [^;]+;/m, 'const TBILL_RATE = assumptions.tbill_rate;')
+  .replace(/^const VALUE_OF_TIME_USD_PER_HOUR = [^;]+;/m, 'const VALUE_OF_TIME_USD_PER_HOUR = assumptions.value_of_time;')
+  .replace(/^const RISK_BASE_RATE = [^;]+;/m, 'const RISK_BASE_RATE = assumptions.risk_base;');
+writeFileSync(join(out, 'dashboard/farm-runtime.js'),
+  '// Compiled from the unchanged src/farm.ts; formulas are shared with main.ts.\n'
+  + 'window.createFarmEngine = function (assumptions) {\n' + farmSource
+  + '\nreturn evaluateFarm;\n};\n');
+const dashboardBytes = readdirSync(join(out, 'dashboard'))
+  .filter((name) => /\.(html|js|css)$/.test(name))
+  .reduce((total, name) => total + statSync(join(out, 'dashboard', name)).size, 0);
+if (dashboardBytes > TEXT_MAX_BYTES) throw new Error(`Dashboard source exceeds ${TEXT_MAX_BYTES} bytes: ${dashboardBytes}`);
+process.stdout.write(`token radar: dashboard source ${dashboardBytes} bytes\n`);
 const shots = copyFiles(join(here, 'screenshots'), join(out, 'screenshots'));
 if (shots.length < 3) {
   process.stderr.write(`token radar: screenshots/ holds ${shots.length} images: hand in 3, the board, a detail view and a filtered view\n`);

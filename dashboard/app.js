@@ -70,20 +70,8 @@
       )
     );
   }
-  function hero() {
-    return el('section', { class: 'lede' },
-      el('div', null,
-        el('p', { class: 'eyebrow', text: 'PROTOCOL LAUNCH RADAR' }),
-        el('h1', { text: 'A ranked view of token launch potential' }),
-        el('p', { class: 'lede-copy', text: 'Implied value combines a fitted if-launch value with cohort token odds. Ranges show uncertainty, and farm estimates use the default $5,000 scenario.' })
-      ),
-      el('div', { class: 'facts' },
-        el('div', { class: 'fact' }, el('span', { text: 'Protocols ranked' }), el('b', { text: String(rows.length) })),
-        el('div', { class: 'fact' }, el('span', { text: 'Watchlist covered' }), el('b', { text: String(DATA.watchlist_size || '40 / 40') })),
-        el('div', { class: 'fact' }, el('span', { text: 'Model outlook' }), el('b', { text: 'Snapshot only' }))
-      )
-    );
-  }
+  var heroBoard = window.createBoardHero(DATA, { el: el, fmt: fmt, openDetail: openDetail, render: render, state: state });
+  heroBoard.recompute();
   function selectField(id, label, values, selected) {
     var options = [el('option', { value: 'all', text: 'All ' + label.toLowerCase() })];
     values.forEach(function (value) { options.push(el('option', { value: value, text: value, selected: selected === value ? 'selected' : null })); });
@@ -148,7 +136,7 @@
     var max = rows.reduce(function (value, row) { return Math.max(value, row.implied_value_usd || 0); }, 1);
     var body = el('tbody');
     list.forEach(function (row) {
-      body.appendChild(el('tr', { tabindex: '0', 'data-tier': row.tier, onclick: function () { openDetail(row.slug); }, onkeydown: function (event) { if (event.key === 'Enter') openDetail(row.slug); } },
+      body.appendChild(el('tr', { tabindex: '0', 'data-tier': row.tier, 'data-slug': row.slug, onmouseenter: function () { heroBoard.brush(row.slug); }, onmouseleave: function () { heroBoard.brush(null); }, onfocus: function () { heroBoard.brush(row.slug); }, onblur: function () { heroBoard.brush(null); }, onclick: function () { openDetail(row.slug); }, onkeydown: function (event) { if (event.key === 'Enter') openDetail(row.slug); } },
         el('td', { class: 'rank-cell' }, el('b', { text: String(row.rank) }), el('span', { class: 'sub', text: rankRange(row) }), histogram(row)),
         el('td', null,
           el('div', { class: 'protocol-name', text: row.name }),
@@ -210,7 +198,7 @@
       section('Implied value range', el('div', { class: 'fan' }, el('b', { text: fmt(row.implied_value_usd) }), el('span', { text: 'P10 ' + fmt(interval.p10) + ' · P25 ' + fmt(interval.p25) + ' · P75 ' + fmt(interval.p75) + ' · P90 ' + fmt(interval.p90) }))),
       section('Value bridge', bridge(row)),
       section('Launch odds', el('div', null, el('div', { class: 'odds-large' }, el('span', { class: 'odds-track' }, el('i', { style: 'width:' + (row.token_odds * 100) + '%' })), el('b', { text: (row.token_odds * 100).toFixed(1) + '%' })), el('p', { class: 'sub', text: 'Snapshot cohort estimate. No token-launch dates are available, so protocol listing age is the timing proxy.' }), ((farm && farm.odds_contributions) || []).map(function (item) { return el('div', { class: 'bridge-row' }, el('span', { text: item.term }), el('b', { text: item.direction || item.value || '' })); }))),
-      section('Farm verdict · default scenario', el('div', null, farmPill(row), el('div', { class: 'bridge' },
+      section('Farm verdict · active scenario', el('div', null, farmPill(row), el('div', { class: 'bridge' },
         el('div', { class: 'bridge-row' }, el('span', { text: 'Expected drop' }), el('b', { text: fmt(farm.expected_drop_usd) })),
         el('div', { class: 'bridge-row' }, el('span', { text: 'Gas in and out' }), el('b', { text: '−' + fmt((farm.costs || {}).gas_in_usd + (farm.costs || {}).gas_out_usd) })),
         el('div', { class: 'bridge-row' }, el('span', { text: 'Bridge' }), el('b', { text: '−' + fmt((farm.costs || {}).bridge_usd) })),
@@ -219,7 +207,7 @@
         el('div', { class: 'bridge-row' }, el('span', { text: 'Risk haircut' }), el('b', { text: '−' + fmt(farm.risk_haircut_usd) })),
         el('div', { class: 'bridge-row total' }, el('span', { text: 'Net · ' + fmt(farm.net_per_hour) + ' per hour' }), el('b', { text: fmt(farm.net_usd) }))
       ), el('p', { class: 'sub', text: 'Farm inputs are labelled fitted or assumption in the scenario output. Break-even capital: ' + fmt(farm.break_even_capital_usd) + '; break-even drop share: ' + ((farm.break_even_drop_share || 0) * 100).toFixed(2) + '%.' }))),
-      section('Farm plan · week-by-week checklist', plan(row)),
+      section('Reference plan · $5,000, 3 h/week, 12 weeks', plan(row)),
       section('Risk flags and evidence', el('div', null, el('p', { class: 'sub', text: (row.risk_flags || []).join(' · ') || 'No risk flags recorded.' }), el('p', { class: 'sub', text: 'Peers: ' + ((row.peers || []).join(', ') || 'No peer list available.') })))
     );
     app.querySelectorAll('.detail-view').forEach(function (node) { node.remove(); });
@@ -231,11 +219,14 @@
     app.textContent = '';
     var shell = el('div', { class: 'shell' });
     shell.appendChild(header());
-    shell.appendChild(hero());
+    shell.appendChild(heroBoard.hero());
+    shell.appendChild(heroBoard.kpis());
+    shell.appendChild(heroBoard.scenarioBar());
     shell.appendChild(controls());
-    shell.appendChild(boardTable(currentRows()));
+    shell.appendChild(heroBoard.notRanked() || boardTable(currentRows()));
     app.appendChild(shell);
     app.setAttribute('aria-busy', 'false');
+    heroBoard.afterRender();
     if (selected) openDetail(selected);
   }
   render();
