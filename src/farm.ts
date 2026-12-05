@@ -145,31 +145,32 @@ export function evaluateFarm(
   const pEver = clamp(finite(odds.p_ever, 0), 0, 1);
   const baseline = economics(protocol, ageYears, weeksToLaunch, pEver, ifLaunchValueUsd, scenario, scenario.drop_share);
 
-  // A fixed log-spaced scan locates a positive-net capital bracket; bisection refines its first crossing.
+  // Reward is concave in capital; costs scale linearly beyond fixed transaction costs.
+  const horizon = Math.max(0, finite(scenario.horizon_weeks, 0));
+  const priorPoints = Math.max(0, protocol.tvl_usd)
+    * (Math.max(0, ageYears * WEEKS_PER_YEAR) + weeksToLaunch);
+  const rewardScale = Math.max(0, ifLaunchValueUsd)
+    * clamp(scenario.drop_share, 0, 1) * pEver * horizon;
+  const linearCostRate = SLIPPAGE_RATE
+    + (TBILL_RATE - DEPOSIT_YIELD) * horizon / WEEKS_PER_YEAR
+    + riskRate(protocol.tvl_usd, ageYears) * horizon / 52;
+  const maxNetCapital = horizon > 0 && priorPoints > 0 && linearCostRate > 0
+    ? Math.max(0, (Math.sqrt(rewardScale * priorPoints / linearCostRate) - priorPoints) / horizon)
+    : 0;
   let capitalLow = 0;
-  let capitalHigh = 0;
-  let capitalFound = false;
-  let prior = 0;
-  for (let index = 0; index <= 160; index++) {
-    const candidate = index === 0 ? 0 : 10 ** (index / 20);
-    const trial = economics(protocol, ageYears, weeksToLaunch, pEver, ifLaunchValueUsd, { ...scenario, capital_usd: candidate }, scenario.drop_share);
-    if (trial.net > 0) {
-      capitalLow = prior;
-      capitalHigh = candidate;
-      capitalFound = true;
-      break;
-    }
-    prior = candidate;
-  }
+  let capitalHigh = maxNetCapital;
+  const capitalFound = maxNetCapital > 0
+    && economics(protocol, ageYears, weeksToLaunch, pEver, ifLaunchValueUsd,
+      { ...scenario, capital_usd: maxNetCapital }, scenario.drop_share).net > 0;
   if (capitalFound) {
     for (let iteration = 0; iteration < 60; iteration++) {
       const middle = (capitalLow + capitalHigh) / 2;
-      const trial = economics(protocol, ageYears, weeksToLaunch, pEver, ifLaunchValueUsd, { ...scenario, capital_usd: middle }, scenario.drop_share);
+      const trial = economics(protocol, ageYears, weeksToLaunch, pEver, ifLaunchValueUsd,
+        { ...scenario, capital_usd: middle }, scenario.drop_share);
       if (trial.net > 0) capitalHigh = middle;
       else capitalLow = middle;
     }
   }
-
   let dropLow = 0;
   let dropHigh = 1;
   const dropFound = economics(protocol, ageYears, weeksToLaunch, pEver, ifLaunchValueUsd, scenario, 1).net > 0;
