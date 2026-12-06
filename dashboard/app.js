@@ -72,7 +72,7 @@ function table(rows){
 function alternative(rows){
  if(st.layout==='calendar'){
   const a=rows.filter(r=>r.farm.verdict==='FARM').map(r=>({r,capital:H.scenario().capital_usd,start:0}));
-  return el('section',{c:'panel'},T('h2','FARM calendar · weeks from snapshot'),btn('Export .ics',()=>book.download('board-calendar.ics',book.calendar({a}),'text/calendar')),a.length?a.map(p=>T('p',p.r.name+' · '+p.r.farm_plan.map(s=>'W'+s.week+' '+s.action).join(' → '))):T('p','No FARM positions under these assumptions. Review the break-even conditions in the table.'));
+  return el('section',{c:'panel'},T('h2','FARM calendar · weeks from snapshot'),btn('Export .ics',()=>book.download('board-calendar.ics',book.calendar({a}),'text/calendar')),a.length?book.timeline({a}):T('p','No FARM positions under these assumptions. Review the break-even conditions in the table.'));
  }
  if(st.layout!=='quadrant')return null;
  const q=D.ui.board.quadrant,s=H.svg('svg',{v:'0 0 900 460',r:'img',a:'Value and odds define four decision regions'});

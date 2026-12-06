@@ -16,7 +16,7 @@ return {
    section('Inputs',table(D.rows[0].farm.parameters)),
    section('Universe',table(D.universe.map(p=>({name:p.name,lane:p.lane,reason:p.reason})))),
    section('Glossary',T('p','Brier: mean squared probability error; lower is better. LOO: leave one out. Walk-forward: older train, later test. P25–P75: middle 50%; P10–P90: middle 80%.')),
-   section('Provenance',T('p',`${D.source} · ${D.as_of} · ${D.universe.length} protocols.`),T('p',`Model ${D.model_version}; SHA-256 ${D.run_hash}`),T('p',D.odds_diagnostics.limitation),T('p','Not financial advice.')));
+   section('Provenance',T('p',`${D.source} · ${D.as_of} · ${D.universe.length} protocols.`),T('p',`Model ${D.model_version}; SHA-256 ${D.run_hash}`),T('p',D.odds_diagnostics.limitation),T('p',D.evidence.limitation),T('p','Not financial advice.')));
  }
 };
 };

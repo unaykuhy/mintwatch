@@ -12,4 +12,5 @@ export default {
   glossary: 'Plain language glossary',
   search: 'Search protocols and commands',
   why: "Why isn't X ranked?",
+  farmWarning: 'Expected values, not forecasts. Assumptions are labelled; change them above.',
 };

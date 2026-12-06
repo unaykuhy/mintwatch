@@ -33,8 +33,12 @@ for(const e of J(s))ls.push("BEGIN:VEVENT","UID:"+e.id+"@mintwatch","DTSTAMP:"+d
 ls.push("END:VCALENDAR");return ls.map(s=>{let t="",n=0;for(const c of s){let b=new TextEncoder().encode(c).length;if(n+b>73){t+="\r\n ";n=1;}t+=c;n+=b;}return t;}).join("\r\n")+"\r\n";
 }
 window.farmPlan=Q;window.exportPlan=r=>W(r.slug+"-plan.ics",K({a:[{r,capital:r.farm.scenario.capital_usd,start:0}]}),"text/calendar");
-return {solve:S,calendar:K,download:W,getState:()=>({inputs:{...d},candidates:[...u]}),setState:v=>{for(const k in d)if(Number.isFinite(v.inputs?.[k]))d[k]=Math.max(0,v.inputs[k]);u=(v.candidates||u).filter(s=>R.some(r=>r.slug===s));},send:rs=>{u=rs.map(r=>r.slug);G("book");},page(){
-const s=S(),Y=E("section",{c:"mp book"},T("h2","Farm Book"),T("p","Expected values; assumptions."));
+function timeline(state){
+const events=J(state),maximum=Math.max(1,...events.map(event=>event.week)),node=E("div",{r:"list",a:"Weeks since snapshot; bars show action timing."});
+for(const event of events)node.append(E("div",{c:"book-event",r:"listitem"},T("span","W"+event.week+" · "+event.t),E("div",{c:"g-track"},E("i",{z:"left:"+Math.min(94,event.week/maximum*94)+"%"}))));return node;
+}
+return {solve:S,calendar:K,timeline,download:W,getState:()=>({inputs:{...d},candidates:[...u]}),setState:v=>{for(const k in d)if(Number.isFinite(v.inputs?.[k]))d[k]=Math.max(0,v.inputs[k]);u=(v.candidates||u).filter(s=>R.some(r=>r.slug===s));},send:rs=>{u=rs.map(r=>r.slug);G("book");},page(){
+const s=S(),Y=E("section",{c:"mp book"},T("h2","Farm Book"),T("p",D.ui.tools.farmWarning));
 Y.append(E("div",{c:"filters"},[["capital","Capital ($)",1e9],["hours","Hours/week",168],["positions","Max positions",R.length],["protocol","Max %/protocol",100],["chain","Max %/chain",100],["min","Min net/h ($)",1e9]].map(([k,t,max])=>E("label",null,t,E("input",{type:"number",min:0,max,value:d[k],a:"Book "+k,g:e=>{d[k]=Math.max(0,Math.min(max,+e.target.value||0));if(k==="positions")d[k]=Math.floor(d[k]);G("book");}})))));
 Y.append(T("p",`${u.length} candidates · ${s.a.length} positions · ${F(s.deployed)} deployed · ${F(s.left)} reserve · ${s.hours.toFixed(2)} hours. Net ${F(s.net)}; return ${F(s.return)} vs T-bill ${F(s.tbill)}.`),T("p",`Greedy ${F(d.capital/100)} steps; slug ties. First-chain caps; plan minutes. Listing-age proxy; reserve yield assumed; net deducts opportunity cost.`));
 const tree=E("div",{c:"alloc",r:"img",a:"Allocation width = capital; exact table below. Reserve stays cash."});
@@ -42,7 +46,6 @@ const tree=E("div",{c:"alloc",r:"img",a:"Allocation width = capital; exact table
 Y.append(tree,E("table",{c:"exact"},E("thead",null,E("tr",null,["Protocol","Allocation","Net","Net/h","Setup","Start"].map(v=>T("th",v)))),E("tbody",null,s.a.map(p=>E("tr",null,[p.r.name,F(p.capital),F(p.f.net_usd),F(p.f.net_per_hour),m(p.r).toFixed(2)+" h","W"+p.start].map(v=>T("td",v)))))),T("p",s.a.length?"":"No positive net: cash stays in reserve."));
 for(const [name,f] of [["Chain",p=>p.r.chains[0]||"Unknown"],["Category",p=>p.r.category]])Y.append(T("p",name+": "+[...new Set(s.a.map(f))].map(k=>k+" "+F(h(s.a.filter(p=>f(p)===k),p=>p.capital))).join(" · ")));
 Y.append(b("Export .ics",()=>W("farm-book.ics",K(s),"text/calendar")),T("h3","Calendar: weeks from snapshot"));
-const es=J(s),max=Math.max(1,...es.map(e=>e.week)),cal=E("div",{r:"list",a:"Weeks since snapshot; bars show action timing."});
-for(const e of es)cal.append(E("div",{c:"book-event",r:"listitem"},T("span","W"+e.week+" · "+e.t),E("div",{c:"g-track"},E("i",{z:"left:"+Math.min(94,e.week/max*94)+"%"}))));Y.append(cal);return Y;
+Y.append(timeline(s));return Y;
 }};
 };
