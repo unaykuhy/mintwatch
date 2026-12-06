@@ -47,7 +47,7 @@ function radar(full=false){
  C.sectors.forEach(p=>{add(s,'path',{c:'sector',d:p.path});add(s,'text',{x:p.x,y:p.y,c:'sel',transform:p.rotate},p.name);});
  const vals=R.map(r=>metric==='odds'?r.token_odds:metric==='net'?net(r):r.implied_value_usd),lo=Math.min(...vals),hi=Math.max(...vals),log=x=>Math.log(Math.max(x,1e-9));
  const rad=x=>290*(metric==='net'?(hi-x)/(hi-lo||1):(log(hi)-log(x))/(log(hi)-log(lo)||1));
- (metric==='value'?[5e7,2e7,5e6,1e6]:metric==='odds'?[.8,.5,.2,.05]:[hi,hi+(lo-hi)/3,hi+2*(lo-hi)/3,lo]).forEach(v=>{const r=rad(v);if(r>=0&&r<=290){add(s,'circle',{cx:320,cy:320,r,c:'rri'});add(s,'text',{x:325,y:Math.max(34,316-r),c:'rla'},metric==='odds'?Math.round(100*v)+'%':$(v));}});
+ (metric==='value'?[5e7,2e7,5e6,1e6]:metric==='odds'?[.8,.5,.2,.05]:[hi,hi+(lo-hi)/3,hi+2*(lo-hi)/3,lo]).forEach(v=>{const r=rad(v);if(r>=0&&r<=290){add(s,'circle',{cx:320,cy:320,r,c:'rri'});add(s,'text',{x:320,y:Math.max(34,316-r),c:'rla','text-anchor':'middle'},metric==='odds'?Math.round(100*v)+'%':$(v));}});
  const maxTVL=Math.max(...R.map(r=>r.tvl_usd)),dots=R.map((r,i)=>{const p=C.positions[i],d=Math.max(0,Math.min(290,rad(vals[i])));return {r,x:320+d*p.cos,y:320+d*p.sin};});
  const choose=r=>{hide();if(!full)return open(r.slug);state.radarslug=r.slug;draw();};
  const names=dots.slice(0,10).map(p=>({...p,side:p.x>=320?1:-1,ly:p.y}));

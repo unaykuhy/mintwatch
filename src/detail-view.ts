@@ -14,7 +14,7 @@ export default function detailView(universe: any[], board: any[], value: any, ev
   };
   const money = (v: number) => {
     const x = Math.abs(v), sign = v < 0 ? '-$' : '$';
-    for (const [scale, suffix] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']] as const) if (x >= scale) return sign + (x / scale).toFixed(2) + suffix;
+    for (const [scale, suffix] of [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']] as const) if (x >= scale) return sign + (x / scale).toFixed(2) + suffix;
     return sign + x.toFixed(0);
   };
   const log = Math.log, peers = universe.filter(p => p.lane === 'priced-peer' && !value.excludedPeers.some((x: any) => x.slug === p.slug));
@@ -36,6 +36,7 @@ export default function detailView(universe: any[], board: any[], value: any, ev
     const rankTable = node('table', {}, node('thead', {}, node('tr', {}, node('th', {}, 'Rank'), node('th', {}, 'Refits'))), node('tbody', {}, ...counts.map((p: any) => node('tr', {}, node('td', {}, String(p.rank)), node('td', {}, String(p.count))))));
     const rankFigure = node('figure', {}, node('div', { class: 'rh', role: 'group', 'aria-label': rankDescription }, ...rankBars), node('figcaption', {}, node('p', { class: 'tiny' }, rankDescription)), node('details', {}, node('summary', {}, copy.chartTable), rankTable));
     figures.meta = {
+      gauge: node('span', { role: 'img', 'aria-label': `${(100 * row.token_odds).toFixed(1)}% conditional snapshot token odds; listing-age proxy`, style: `display:inline-grid;place-items:center;width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--a) ${100 * row.token_odds}%,var(--b) 0)` }, node('b', { style: 'display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--s)' }, (100 * row.token_odds).toFixed(1) + '%')),
       header: [
         node('button', { class: 'tb crumb' }, `Board / ${row.tier} / ${row.category}`),
         node('p', { class: 'eyebrow' }, `RANK ${row.rank} / ${board.length}`),

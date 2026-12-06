@@ -13,4 +13,7 @@ export default {
   search: 'Search protocols and commands',
   why: "Why isn't X ranked?",
   farmWarning: 'Expected values, not forecasts. Assumptions are labelled; change them above.',
+  bookMethod: 'Slug ties. First-chain caps; plan minutes. Listing-age proxy; reserve yield assumed; net deducts opportunity cost.',
+  valueFormula: 'TVL × fitted multiple × cohort odds = implied value.',
+  methodGlossary: 'Brier: mean squared probability error; lower is better. LOO: leave one out. Walk-forward: older train, later test. P25–P75: middle 50%; P10–P90: middle 80%.',
 };

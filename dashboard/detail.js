@@ -18,9 +18,9 @@ const value=B('vf',T('b',F(iv)),chart('range')),bridge=chart('bridge');
 const curve=chart('curve');
 const ages=chart('ages');
 const effects=chart('effects');
-const odds=B('odds-grid',B('og',T('b',(100*R.token_odds).toFixed(1)+'%'),T('span','conditional odds')),effects,AT(hd.odds,f.odds_contributions.map(p=>[p.term,p.value,p.direction])),ages,N(meta.agePeerNote));
+const odds=B('odds-grid',B('og',dom(meta.gauge),T('span','conditional odds')),effects,AT(hd.odds,f.odds_contributions.map(p=>[p.term,p.value,p.direction])),ages,N(meta.agePeerNote));
 const tn=chart('tornado');
-const verdict=B('vx',T('span',f.verdict,'verdict '+f.verdict.toLowerCase()),T('b',`${F(f.net_usd)} net · ${F(f.net_per_hour)}/h`),N(M.verdict[f.verdict]),N(`${F(fs.capital_usd)} · ${fs.horizon_weeks} wk · ${fs.drop_share*100}% drop. Costs/risk assumed.`));
+const verdict=B('vx',T('span',f.verdict,'verdict '+f.verdict.toLowerCase()),T('b',`${F(f.net_usd)} net · ${F(f.net_per_hour)}/h`),N(M.verdict[f.verdict]),N(`${F(fs.capital_usd)} · ${fs.horizon_weeks} wk · ${(fs.drop_share*100).toFixed(1)}% drop. Costs/risk assumed.`));
 let total=0;
 const costs=W([['Drop',f.expected_drop_usd],['Gas',-f.costs.gas_in_usd-f.costs.gas_out_usd],['Bridge',-f.costs.bridge_usd],['Slip',-f.costs.slippage_usd],['T-bill',-f.opportunity_usd],['Risk',-f.risk_haircut_usd],['Net',f.net_usd]].map(([name,value],i)=>{const start=i===6?0:total;total=i===6?value:total+value;return{name,value,start,end:total}}),false,cp.costs);
 const heat=(()=>{
