@@ -1,8 +1,9 @@
 // Build the ranked token-radar board and its static dashboard from one sealed snapshot.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classifyProtocols } from './src/classify.ts';
+import { classify, classifyProtocols } from './src/classify.ts';
 import { bootstrapRankRanges } from './src/bootstrap.ts';
 import { fitConformalModel } from './src/conformal.ts';
 import { evaluateFarm, DEFAULT_FARM_SCENARIO } from './src/farm.ts';
@@ -32,7 +33,8 @@ if (!existsSync(inputFile)) {
   process.exit(2);
 }
 const out = arg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
-const snapshot = parseSnapshot(readFileSync(inputFile, 'utf8'));
+const snapshotBytes = readFileSync(inputFile, 'utf8');
+const snapshot = parseSnapshot(snapshotBytes);
 const watchlist = new Set(snapshot.watchlist);
 const classified = classifyProtocols(snapshot.protocols, watchlist);
 const valueModel = buildValueModel(snapshot.protocols, watchlist);
@@ -48,6 +50,81 @@ const fittingExcluded = new Set(valueModel.diagnostics.excludedPeers.map((peer) 
 const fittingPeers = snapshot.protocols
   .filter((protocol) => !fittingExcluded.has(protocol.slug) && classifyProtocols([protocol], watchlist)[0]?.lane === 'priced-peer')
   .toSorted((left, right) => left.slug < right.slug ? -1 : left.slug > right.slug ? 1 : 0);
+
+// Read-only adapters expose existing private diagnostic routines without editing the models.
+// Both adapters execute the same model source used for the board, with imports injected.
+function diagnosticAdapter(file: string, names: string) {
+  const source = stripTypeScriptTypes(readFileSync(join(here, 'src', file), 'utf8'), { mode: 'strip' })
+    .replace(/^import [^\n]+\n/gm, '')
+    .replace(/^export /gm, '');
+  return new Function('classify', `${source}\nreturn {${names}};`)(classify);
+}
+const valueChecks = diagnosticAdapter('value-model.ts', 'peersFromProtocols,looFolds,walkForwardFolds,fitHuber,predictLogCap,typicalMiss');
+const rankChecks = diagnosticAdapter('bootstrap.ts', 'cleanPeers,mulberry32,fit');
+const diagnosticPeers = valueChecks.peersFromProtocols(snapshot.protocols, watchlist).peers;
+const selectedFeature = valueModel.useGrowth ? 'growth' : 'none';
+function heldOutPredictions(folds: any[]) {
+  return folds.flatMap((fold) => {
+    const fit = valueChecks.fitHuber(fold.train, selectedFeature);
+    return fold.test.map((peer: any) => ({
+      slug: peer.protocol.slug,
+      name: peer.protocol.name,
+      year: peer.protocol.listed_at?.slice(0, 4) ?? null,
+      actual: peer.protocol.mcap_usd,
+      predicted: Math.exp(valueChecks.predictLogCap(peer.protocol, fit, selectedFeature, peer.noise)),
+    }));
+  });
+}
+const predictions = heldOutPredictions(valueChecks.looFolds(diagnosticPeers));
+const forwardPredictions = heldOutPredictions(valueChecks.walkForwardFolds(diagnosticPeers));
+const cohorts = [...new Set(forwardPredictions.map((row: any) => row.year))].sort().map((year) => {
+  const rows = forwardPredictions.filter((row: any) => row.year === year);
+  return { year, count: rows.length, miss: valueChecks.typicalMiss(rows.map((row: any) => Math.log(row.actual / row.predicted))) };
+});
+const coefficientSamples = new Map<string, number[]>();
+const coefficients = valueModel.diagnostics.coefficients;
+const estimates = new Map<string, number>([
+  ['Intercept', coefficients.a], ['Log TVL', coefficients.b],
+  ...Object.entries(coefficients.categoryEffects).map(([category, estimate]) => [`Category: ${category}`, estimate] as [string, number]),
+]);
+if (coefficients.growth !== null) estimates.set('7-day growth', coefficients.growth);
+for (const term of estimates.keys()) coefficientSamples.set(term, []);
+const rankPeers = rankChecks.cleanPeers(snapshot.protocols, watchlist);
+const random = rankChecks.mulberry32(bootstrap.seed);
+for (let iteration = 0; iteration < bootstrap.replicates; iteration++) {
+  const sample = Array.from({ length: rankPeers.length }, () => rankPeers[Math.floor(random() * rankPeers.length)]);
+  const fit = rankChecks.fit(sample, valueModel.useGrowth);
+  const b = fit.slope / fit.xScale;
+  const growth = fit.useGrowth ? fit.growth / fit.growthScale : 0;
+  coefficientSamples.get('Intercept')!.push(fit.intercept - b * fit.xMean - growth * fit.growthMean);
+  coefficientSamples.get('Log TVL')!.push(b);
+  if (coefficients.growth !== null) coefficientSamples.get('7-day growth')!.push(growth);
+  for (const category of Object.keys(coefficients.categoryEffects)) {
+    coefficientSamples.get(`Category: ${category}`)!.push(fit.categories.get(category) ?? 0);
+  }
+}
+const evidence = {
+  coefficients: [...estimates].map(([term, estimate]) => {
+    const samples = coefficientSamples.get(term)!;
+    const mean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
+    const se = Math.sqrt(samples.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (samples.length - 1));
+    return { term, estimate, se };
+  }),
+  predictions,
+  cohorts,
+  term_ladder: [
+    { term: 'Flat multiple', kept: true, loo: valueModel.diagnostics.typicalMiss.loo.flat, walk_forward: valueModel.diagnostics.typicalMiss.walkForward.flat },
+    { term: 'Size + category jointly fitted', kept: true, loo: valueModel.diagnostics.growthSelection.looBefore, walk_forward: valueModel.diagnostics.growthSelection.walkForwardBefore },
+    { term: 'Add 7-day growth', kept: valueModel.diagnostics.growthSelection.selected, loo: valueModel.diagnostics.growthSelection.looAfter, walk_forward: valueModel.diagnostics.growthSelection.walkForwardAfter },
+  ],
+  limitation: 'Size and category are jointly fitted, not separately selected. Listing year is a chronology proxy; token-launch dates are unavailable. Bootstrap rank ranges vary value fits while holding snapshot token odds fixed.',
+};
+const runHash = createHash('sha256').update(snapshotBytes);
+for (const name of ['classify', 'value-model', 'odds-model', 'conformal', 'bootstrap', 'farm', 'plan']) {
+  runHash.update(name).update(readFileSync(join(here, 'src', `${name}.ts`)));
+}
+runHash.update('evidence-1:LOO-selected-feature;listing-year-walk-forward;bootstrap-sample-sd;missing-category-zero;seed-and-refits-from-rank-model');
+const run_hash = runHash.digest('hex');
 
 interface BoardEntry {
   rank: number;
@@ -197,6 +274,8 @@ const radarData = {
   watchlist_size: `${snapshot.watchlist.length} / ${snapshot.watchlist.length}`,
   board_size: board.length,
   model_version: 'fitted-value + cohort-odds + bootstrap-1',
+  run_hash,
+  evidence,
   value_diagnostics: valueModel.diagnostics,
   odds_diagnostics: oddsModel.diagnostics,
   conformal: conformal.coverage,
@@ -225,18 +304,23 @@ copyFiles(join(here, 'dashboard'), join(out, 'dashboard'));
 // Transpile the shared evaluator without changing its source or duplicating its formulas.
 // Only constant bindings are exposed as user assumptions; risk keeps its age/TVL premiums.
 const runtimeNames: Record<string, string> = {
-  DEFAULT_FARM_SCENARIO: 'DEFAULT_SCENARIO', CHAIN_GAS_USD: 'GAS_USD',
-  SMALL_TVL_RISK_PREMIUM: 'SMALL_RISK', YOUNG_PROTOCOL_RISK_PREMIUM: 'YOUNG_RISK',
-  TVL_LOG10_RISK_SCALE: 'TVL_SCALE', YOUNG_PROTOCOL_FULL_RISK_AGE_YEARS: 'FULL_AGE',
-  VALUE_OF_TIME_USD_PER_HOUR: 'HOURLY_VALUE', BRIDGE_SOURCE_GAS_FACTOR: 'BRIDGE_FACTOR',
-  ifLaunchValueUsd: 'launchValue', noTokenAgeYears: 'listingAge', weeksToLaunch: 'waitWeeks',
-  maxNetCapital: 'optimal', linearCostRate: 'costRate', rewardScale: 'rewards',
+  DEFAULT_FARM_SCENARIO: 'DEFAULT', CHAIN_GAS_USD: 'GAS',
+  SMALL_TVL_RISK_PREMIUM: 'SMALL', YOUNG_PROTOCOL_RISK_PREMIUM: 'YOUNG',
+  TVL_LOG10_RISK_SCALE: 'SCALE', YOUNG_PROTOCOL_FULL_RISK_AGE_YEARS: 'ADULT',
+  VALUE_OF_TIME_USD_PER_HOUR: 'HOUR', BRIDGE_SOURCE_GAS_FACTOR: 'BRIDGE_F',
+  WEEKS_PER_YEAR: 'YEAR', SLIPPAGE_RATE: 'SLIP', BRIDGE_BASE_USD: 'BRIDGE',
+  DEPOSIT_YIELD: 'YIELD', EXIT_CHANGE_7D: 'EXIT', RISK_BASE_RATE: 'RISK',
+  ifLaunchValueUsd: 'launch', noTokenAgeYears: 'ageProxy', weeksToLaunch: 'wait',
+  maxNetCapital: 'optimal', linearCostRate: 'rate', rewardScale: 'rewards',
   capitalLow: 'capLo', capitalHigh: 'capHi', dropLow: 'dropLo', dropHigh: 'dropHi',
   baseline: 'base', targetChain: 'chain', riskHaircut: 'riskCost', totalCosts: 'fees',
-  priorPoints: 'prior', totalPoints: 'allPoints', yourPoints: 'points',
+  priorPoints: 'prior', totalPoints: 'total', yourPoints: 'points',
+  finite: 'num', economics: 'ec', gasFor: 'gas', riskRate: 'risk',
+  protocol: 'row', ageYears: 'age', capitalFound: 'capOK', dropFound: 'dropOK',
+  smallPremium: 'small', youngPremium: 'young', weeksSoFar: 'elapsed',
 };
+let parameterIndex = 0;
 const farmSource = stripTypeScriptTypes(readFileSync(join(here, 'src/farm.ts'), 'utf8'), { mode: 'strip' })
-  // Remove empty type-erasure placeholders while retaining readable source formatting.
   .replace(/^[ \t]*\n/gm, '')
   .replace(/\S[ \t]{2,}/g, (padding) => `${padding[0]} `)
   .replace(/^[ \t]*\/\/[^\n]*\n/gm, '')
@@ -245,10 +329,15 @@ const farmSource = stripTypeScriptTypes(readFileSync(join(here, 'src/farm.ts'), 
   .replace(/^const VALUE_OF_TIME_USD_PER_HOUR = [^;]+;/m, 'const VALUE_OF_TIME_USD_PER_HOUR = assumptions.value_of_time;')
   .replace(/^const RISK_BASE_RATE = [^;]+;/m, 'const RISK_BASE_RATE = assumptions.risk_base;')
   .replace(/\/\*\*[^]*?\*\//g, '')
-  .replace(new RegExp(`\\b(${Object.keys(runtimeNames).join('|')})\\b`, 'g'), (name) => runtimeNames[name]!);
+  .replace(new RegExp(`\\b(${Object.keys(runtimeNames).join('|')})\\b`, 'g'), (name) => runtimeNames[name]!)
+  // Names, basis labels and notes are immutable metadata already carried by every board row.
+  .replace(/\{ name: '[^']+', value: ([^\n]*?), basis: '[^']+', note: '[^']+' \}/g,
+    (_text, value) => { parameterIndex++; return value; })
+  .replace(/^    \],$/m, '    ].map((value, index) => ({ ...metadata[index], value })),');
+if (parameterIndex !== board[0]!.farm.parameters.length) throw new Error('Farm parameter metadata count changed.');
 writeFileSync(join(out, 'dashboard/farm-runtime.js'),
-  '// Compiled from the unchanged src/farm.ts; formulas are shared with main.ts.\n'
-  + 'window.createFarmEngine = function (assumptions) {\n' + farmSource
+  'window.createFarmEngine = function (assumptions) {\n'
+  + 'const metadata = window.RADAR.rows[0].farm.parameters;\n' + farmSource
   + '\nreturn evaluateFarm;\n};\n');
 const dashboardBytes = readdirSync(join(out, 'dashboard'))
   .filter((name) => /\.(html|js|css)$/.test(name))
