@@ -20,7 +20,7 @@ function svg(tag,at={},text){
  if(text!==undefined)n.textContent=text;
  if(tag==='svg'&&at.a){add(n,'title',{},at.a);add(n,'desc',{},at.a);}return n;
 }
-function add(n,tag,at,text){const c=svg(tag,at,text);n.append(c);return c;}
+function add(n,tag,at,text){if(tag==='title'||tag==='desc')n.querySelector(tag)?.remove();const c=svg(tag,at,text);n.append(c);return c;}
 function key(n,label,fn){n.tabIndex=0;n.role='button';n.ariaLabel=label;n.onclick=fn;n.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();fn();}};}
 function brush(slug){all('.brushed').forEach(n=>n.classList.remove('brushed'));if(slug)all('[data-slug="'+CSS.escape(slug)+'"]').forEach(n=>n.classList.add('brushed'));}
 function hide(){brush();if(tip)tip.hidden=true;}
@@ -40,7 +40,8 @@ function recompute(){
 const table=window.mwTable;
 const alternative=(heads,rows)=>E('details',null,txt('summary',T.table),table(heads,rows));
 function radar(full=false){
- const metric=state.metric||'value',select=E('select',{id:'radius-metric',a:T.radius},C.radius.map(([value,t])=>E('option',{value,t})));
+ const metric=C.radius.some(r=>r[0]===state.metric)?state.metric:'value';state.metric=metric;
+ const select=E('select',{id:'radius-metric',a:T.radius},C.radius.map(([value,t])=>E('option',{value,t})));
  select.value=metric;select.onchange=()=>{state.metric=select.value;draw();};
  const n=E('section',{c:'rp'+(full?' full-radar':''),a:T.radar},div('vh',txt('h2',T.radar),select)),s=svg('svg',{v:'-28 -24 696 688',c:'radar',r:'group',a:T.radarAlt});
  C.sectors.forEach(p=>{add(s,'path',{c:'sector',d:p.path});add(s,'text',{x:p.x,y:p.y,c:'sel',transform:p.rotate},p.name);});
@@ -89,7 +90,8 @@ function scenarioBar(){
  const fields=div('sfs');C.fields.forEach(([k,t,min,max,step])=>fields.append(div('sf',E('label',{for:'scenario-'+k,t:t+(k==='drop_share'?' '+h[k]+'%':'')}),E('input',{id:'scenario-'+k,'data-field':k,type:k==='drop_share'?'range':'number',min,max,step,value:h[k]??'',placeholder:'Listing age proxy'}))));
  C.modes.forEach(([k,t,vs])=>fields.append(div('sf',E('label',null,t,E('select',{'data-field':k,a:t},vs.map(value=>E('option',{value,t:value,selected:value===h[k]?'':null})))))));
  n.append(fields,txt('p',T.assumptions,'an'));
- n.oninput=e=>{const input=e.target,k=input.dataset.field;if(!k)return;if(typeof h[k]==='string')h[k]=input.value;else if(input.value===''){if(k==='points_started_weeks')delete h[k];else return;}else if(isFinite(+input.value))h[k]=Math.max(+input.min,Math.min(+input.max,+input.value));else return;persona='custom';recompute();const id=input.id;n.remove();draw();one('.sb').replaceWith(n);n.querySelectorAll('[data-persona]').forEach(n=>n.setAttribute('aria-pressed',n.dataset.persona===persona));if(id)document.getElementById(id)?.focus({preventScroll:true});};return n;
+ n.oninput=e=>{const input=e.target,k=input.dataset.field;if(!k)return;if(typeof h[k]==='string')h[k]=input.value;else if(input.value===''){if(k==='points_started_weeks')delete h[k];else return;}else if(isFinite(+input.value))h[k]=Math.max(+input.min,Math.min(+input.max,+input.value));else return;
+ n.querySelector('[for="scenario-drop_share"]').textContent=C.fields.find(f=>f[0]==='drop_share')[1]+' '+h.drop_share+'%';persona='custom';recompute();const id=input.id;n.remove();draw();one('.sb').replaceWith(n);n.querySelectorAll('[data-persona]').forEach(n=>n.setAttribute('aria-pressed',n.dataset.persona===persona));if(id)document.getElementById(id)?.focus({preventScroll:true});};return n;
 }
 function afterRender(){
  tip?.remove();tip=E('div',{c:'rt',r:'tooltip',hidden:''});document.body.append(tip);
