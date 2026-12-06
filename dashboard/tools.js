@@ -1,30 +1,32 @@
-window.createTools=function(e,o){const{el:n,fmt:a,svg:t,add:l,open:s,go:r}=o,c=e.rows,i=new Set,d=(e,o)=>n(e,{t:o}),m=(e,o)=>n("button",{t:e,
-o:o}),u=(...e)=>n("section",{c:"mp"},...e);function p(e){return u(d("h2",e.name),d("b",e.lane+(e.symbol?" · "+e.symbol:"")),d("p",e.reason))}
-function search(e,t){return e.filter(e=>(e.name+" "+(e.slug||"")).toLowerCase().includes(t)).sort((e,o)=>(o.slug===t||o.name.toLowerCase()===t)-(e.slug===t||e.name.toLowerCase()===t))}
-function h(){document.querySelectorAll('input[aria-label^="Compare "]').forEach(e=>{
-const o=c.find(o=>"Compare "+o.name===e.ariaLabel);e.checked=i.has(o.slug),e.disabled=4===i.size&&!e.checked});
-if(document.getElementById("tray")?.remove(),!i.size)return;const e=n("aside",{id:"tray",a:"Compare tray"
-},...c.filter(e=>i.has(e.slug)).map(e=>m(e.name+" ×",()=>f(e.slug))),m("Compare "+i.size,()=>r("compare")));document.body.append(e)}function f(e){
-i.has(e)?i.delete(e):i.size<4&&i.add(e),location.hash.startsWith("#/compare")?r("compare"):h()}
-const g=[["TVL",e=>e.tvl_usd],["Growth",e=>e.change_7d],["Odds",e=>e.token_odds],["Implied",e=>e.implied_value_usd],["Net/h",e=>e.farm.net_per_hour],["Age",e=>e.no_token_age_years]]
-;return{selected:i,toggle:f,tray:h,compare:function(){
-const e=c.filter(e=>i.has(e.slug)),o=u(d("h2","Compare 2–4 protocols"),m("Choose protocols",()=>r("board")))
-;if(e.length<2)return o.append(d("p","Select at least two protocols with board checkboxes.")),o;const s=t("svg",{v:"0 0 440 360",r:"img",
-a:"Normalised comparison spider chart"}),p=(e,o)=>[220+125*o*Math.cos(e*Math.PI/3-Math.PI/2),175+125*o*Math.sin(e*Math.PI/3-Math.PI/2)]
-;return g.forEach(([e,o],n)=>{const[a,t]=p(n,1);l(s,"line",{x1:220,y1:175,x2:a,y2:t,s:"#a9bfb1"});const[r,c]=p(n,1.23);l(s,"text",{x:r,y:c,
-"text-anchor":"middle"},e)}),e.forEach((e,o)=>{const n=["#13976a","#527dcc","#c96a50","#9b65c3"][o];l(s,"polygon",{points:g.map(([,o],n)=>{
-const a=c.map(o).filter(e=>null!=e),t=Math.min(...a),l=Math.max(...a);return p(n,null==o(e)?0:(o(e)-t)/(l-t||1)).join(",")}).join(" "),f:n,
-"fill-opacity":.12,s:n}),l(s,"rect",{x:8,y:290+16*o,w:7,h:7,f:n}),l(s,"text",{x:20,y:300+16*o},e.name)
-}),o.append(s,d("p","Min–max axes. Missing=0/n/a. Age is a proxy."),n("table",{
-c:"exact"
-},n("thead",null,n("tr",null,d("th","Metric"),e.map(e=>d("th",e.name)))),n("tbody",null,g.map(([o,t])=>n("tr",null,d("th",o),e.map(e=>d("td",null==t(e)?"n/a":["TVL","Implied","Net/h"].includes(o)?a(t(e)):t(e).toFixed(2)))))))),
-o},palette:function(){document.getElementById("commands")?.remove();const a=n("div"),t=n("input",{type:"search",a:"Search protocols and commands",i:d
-}),l=n("dialog",{id:"commands",a:"Command palette"},t,a,m("Close",()=>l.close())),i=["board","book","compare","why","evidence","method"].map(e=>({
-name:e,run:()=>r(e)})).concat(["Explorer","Retail","Serious","Whale"].map(e=>({name:e+" persona",run:()=>o.persona(e)})),e.universe.map(e=>({
-name:e.name,slug:e.slug,run:()=>function(e){const o=c.find(o=>o.slug===e.slug);if(o)return s(o.slug);const a=n("dialog",{a:"Protocol lane"
-},p(e),m("Close",()=>a.close()));document.body.append(a),a.onclose=()=>a.remove(),a.showModal()}(e)})));function d(){
-a.replaceChildren(...search(i,t.value.toLowerCase()).slice(0,15).map(e=>m(e.name+(e.slug?" "+e.slug:""),()=>{l.close(),e.run()})))}
-t.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();a.querySelector("button")?.click()}},l.onclose=()=>l.remove(),document.body.append(l),d(),l.showModal(),t.focus()},
-why:function(){const o=n("div"),a=n("input",{type:"search",a:"Why not ranked search",placeholder:"Search any protocol",i:t});function t(){
-const n=a.value.toLowerCase();o.replaceChildren(...search(e.universe,n).slice(0,20).map(p))}return t(),
-u(d("h2","Why isn't X ranked?"),a,o)},reason:p}};
+window.createTools=function(D,A){
+const {el:e,fmt:$,svg:S,add:L,open:open,go}=A,R=D.rows,selected=new Set;
+const text=(tag,t)=>e(tag,{t}),button=(t,o)=>e("button",{t,o}),section=(...n)=>e("section",{c:"mp"},n);
+const fields=[["TVL",r=>r.tvl_usd],["Growth",r=>r.change_7d],["Odds",r=>r.token_odds],["Implied",r=>r.implied_value_usd],["Net/h",r=>r.farm.net_per_hour],["Age",r=>r.no_token_age_years]];
+const reason=r=>section(text("h2",r.name),text("b",r.lane+(r.symbol?" · "+r.symbol:"")),text("p",r.reason));
+function search(a,q){return a.filter(r=>(r.name+" "+(r.slug||"")).toLowerCase().includes(q)).sort((a,b)=>(b.slug===q||b.name.toLowerCase()===q)-(a.slug===q||a.name.toLowerCase()===q));}
+function tray(){
+ document.querySelectorAll('input[aria-label^="Compare "]').forEach(x=>{x.checked=selected.has(R.find(r=>"Compare "+r.name===x.ariaLabel).slug);x.disabled=selected.size===4&&!x.checked;});
+ document.getElementById("tray")?.remove();
+ if(selected.size)document.body.append(e("aside",{id:"tray",a:"Compare tray"},R.filter(r=>selected.has(r.slug)).map(r=>button(r.name+" ×",()=>toggle(r.slug))),button("Compare "+selected.size,()=>go("compare"))));
+}
+function toggle(slug){selected.has(slug)?selected.delete(slug):selected.size<4&&selected.add(slug);location.hash.startsWith("#/compare")?go("compare"):tray();}
+function compare(){
+ const a=R.filter(r=>selected.has(r.slug)),node=section(text("h2","Compare 2–4 protocols"),button("Choose protocols",()=>go("board")));
+ if(a.length<2){node.append(text("p","Select at least two protocols with board checkboxes."));return node;}
+ const s=S("svg",{v:"0 0 440 360",r:"img",a:"Normalised comparison spider chart"}),point=(i,v)=>[220+125*v*Math.cos(i*Math.PI/3-Math.PI/2),175+125*v*Math.sin(i*Math.PI/3-Math.PI/2)];
+ fields.forEach(([name],i)=>{const [x,y]=point(i,1),[tx,ty]=point(i,1.23);L(s,"line",{x1:220,y1:175,x2:x,y2:y,s:"#a9bfb1"});L(s,"text",{x:tx,y:ty,"text-anchor":"middle"},name);});
+ a.forEach((r,i)=>{const color=["#13976a","#527dcc","#c96a50","#9b65c3"][i];L(s,"polygon",{points:fields.map(([,get],i)=>{const v=R.map(get).filter(v=>v!=null),lo=Math.min(...v);return point(i,get(r)==null?0:(get(r)-lo)/(Math.max(...v)-lo||1)).join(",");}).join(" "),f:color,"fill-opacity":.12,s:color});L(s,"rect",{x:8,y:290+16*i,w:7,h:7,f:color});L(s,"text",{x:20,y:300+16*i},r.name);});
+ node.append(s,text("p","Min–max axes. Missing=0/n/a. Age is a proxy."),e("table",{c:"exact"},e("thead",null,e("tr",null,["Metric",...a.map(r=>r.name)].map(v=>text("th",v)))),e("tbody",null,fields.map(([name,get],i)=>e("tr",null,text("th",name),a.map(r=>text("td",get(r)==null?"n/a":[0,3,4].includes(i)?$(get(r)):get(r).toFixed(2))))))));
+ return node;
+}
+function palette(){
+ document.getElementById("commands")?.remove();
+ const list=e("div"),input=e("input",{type:"search",a:"Search protocols and commands",i:draw}),dialog=e("dialog",{id:"commands",a:"Command palette"},input,list,button("Close",()=>dialog.close()));
+ const cmds=["board","book","compare","why","evidence","method"].map(name=>({name,run:()=>go(name)})).concat(["Explorer","Retail","Serious","Whale"].map(name=>({name:name+" persona",run:()=>A.persona(name)})),D.universe.map(r=>({name:r.name,slug:r.slug,run:()=>{if(R.some(x=>x.slug===r.slug))return open(r.slug);const d=e("dialog",{a:"Protocol lane"},reason(r),button("Close",()=>d.close()));document.body.append(d);d.onclose=()=>d.remove();d.showModal();}})));
+ function draw(){list.replaceChildren(...search(cmds,input.value.toLowerCase()).slice(0,15).map(r=>button(r.name+(r.slug?" "+r.slug:""),()=>{dialog.close();r.run();})));}
+ input.onkeydown=x=>{if(x.key==="Enter"){x.preventDefault();list.querySelector("button")?.click();}};
+ dialog.onclose=()=>dialog.remove();document.body.append(dialog);draw();dialog.showModal();input.focus();
+}
+function why(){const list=e("div"),input=e("input",{type:"search",a:"Why not ranked search",placeholder:"Search any protocol",i:draw});function draw(){list.replaceChildren(...search(D.universe,input.value.toLowerCase()).slice(0,20).map(reason));}draw();return section(text("h2","Why isn't X ranked?"),input,list);}
+return {selected,toggle,tray,compare,palette,why,reason};
+};

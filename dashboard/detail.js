@@ -14,7 +14,7 @@ S(s,o+15,Math.max(11,r-4),n(t.value)),S(s,o+15,137,t.name)}),E("",s,k(o))}const 
 ;["Parent token link","Historical TVL volatility"].forEach(e=>P.push(E("rf mf",y("b","◇"),y("span",e),y("i","Not in snapshot"))))
 ;const V=x(_,8),D=Math.max(...V.map(e=>e.mcap_usd)),z=E("peer-list",V.map(e=>E("pw",y("b",e.name),y("span",`${e.category} · TVL ${n(e.tvl_usd)} · mcap ${n(e.mcap_usd)} · LOO log residual ${v(e.mcap_usd/o.evidence.predictions.find(t=>t.slug===e.slug).predicted).toFixed(2)}`),a("i",{
 z:`width:${e.mcap_usd/D*100}%`
-}))),k("Heuristic distance: |ln TVL ratio| + 1.5 category mismatch + 0.5 no shared chain. LOO errors differ from conformal residuals.")),O=x(l.filter(t=>/^(watchlist|early|off-list)$/.test(t.lane)&&t.slug!==e.slug),5),U=E("si",O.map(e=>a("button",{
+}))),k("Distance: |ln TVL ratio| + 1.5 category mismatch + 0.5 chain mismatch. LOO errors, not calibration errors.")),O=x(l.filter(t=>/^(watchlist|early|off-list)$/.test(t.lane)&&t.slug!==e.slug),5),U=E("si",O.map(e=>a("button",{
 type:"button",c:"sc",o:()=>t.open(e.slug)
 },y("b",e.name),y("span",`${e.category} · ${n(e.tvl_usd)} · ${null===$(e)?"age n/a":$(e).toFixed(1)+"y"}`)))),{lane:H,reason:W,...j}=c
 ;let G=2166136261;for(const e of JSON.stringify(j))G=Math.imul(G^e.charCodeAt(0),16777619)
@@ -22,12 +22,12 @@ type:"button",c:"sc",o:()=>t.open(e.slug)
 c:"tb",t:n,o:()=>{e&&t.open(e.slug)}}),Y=E("dn",X(B,"← "+(B?.name||"Top")),a("button",{c:"close",type:"button",t:"Close",o:t.close
 }),X(J,(J?.name||"End")+" →")),Z=a("header",{c:"dh"},E("",y("p",`RANK ${e.rank} / ${s.length} · ${e.tier}`,"eyebrow"),a("h2",{id:"detail-title",
 t:e.name
-}),y("p",`${e.category} · ${e.chains.join(",")} · Rank range ${e.rank_range.join("–")} across ${o.bootstrap.replicates} refits`,"sub"),L),Y),q=y("p",`TVL ${n(e.tvl_usd)} · 7d ${null===e.change_7d?"n/a":e.change_7d.toFixed(1)+"%"} · listed ${c.listed_at||"n/a"} · listing age ${null===u?"unknown":u.toFixed(1)+" years"}. No launch dates; bands and ranks are snapshot-conditional.`,"df"),Q=E("vf",y("b",n(e.implied_value_usd)),function(){
+}),y("p",`${e.category} · ${e.chains.join(",")} · Rank range ${e.rank_range.join("–")} across ${o.bootstrap.replicates} refits`,"sub"),L),Y),q=y("p",`TVL ${n(e.tvl_usd)} · 7d ${null===e.change_7d?"n/a":e.change_7d.toFixed(1)+"%"} · listed ${c.listed_at||"n/a"} · listing age ${null===u?"unknown":u.toFixed(1)+" years"}. No launch dates; snapshot-conditional bands and ranks.`,"df"),Q=E("vf",y("b",n(e.implied_value_usd)),function(){
 const t=M(440,58,"Implied value:outer 80%,inner 50%"),a=p.p10,o=Math.max(a+1,p.p90),s=e=>12+416*(e-a)/(o-a);return A(t,12,15,416,25,"#e6eee9"),
 A(t,s(p.p25),15,Math.max(1,s(p.p75)-s(p.p25)),25,"#72bd9e"),i(t,"line",{x1:s(e.implied_value_usd),x2:s(e.implied_value_usd),y1:8,y2:47,s:"#123d2c",
 "stroke-width":3}),S(t,12,55,n(a),"start"),S(t,428,55,n(o),"end"),t}(),k(`TVL × multiple × odds · P25 ${n(p.p25)} · P75 ${n(p.p75)}`)),ee={
-WAIT:"7-day TVL crosses the exit rule.",SKIP:"Reward is below total costs.",FARM:"Clears the shared net threshold."
-}[d.verdict]||"Positive net,below the hourly threshold.",te=E("vx",y("span",d.verdict,"verdict "+d.verdict.toLowerCase()),y("b",`${n(d.net_usd)} net · ${n(d.net_per_hour)}/h`),k(ee),k(`${n(d.scenario.capital_usd)} capital · ${d.scenario.horizon_weeks} weeks · ${(100*d.scenario.drop_share).toFixed(1)}% drop`)),ae=s.filter(e=>e.no_token_age_years>=3).sort((e,t)=>t.tvl_usd-e.tvl_usd)[0],ne=w("WHY IT MIGHT NEVER LAUNCH",E("counter-case",y("b",(100*o.odds_diagnostics.event_rate).toFixed(1)+"% snapshot cohort token rate"),y("span"," overall; size/age matched share:"+(100*N).toFixed(0)+"%."),y("p",ae?`${ae.name} has no token after ${ae.no_token_age_years.toFixed(1)} listing-age years at ${n(ae.tvl_usd)} TVL.`:"No long-listed comparison."),y("b","A token may never launch.","hl")),"counter"),oe=[["IMPLIED VALUE",Q,"value"],["VALUE BRIDGE",function(){
+WAIT:"7-day TVL crosses the exit rule.",SKIP:"Reward < costs.",FARM:"Clears net threshold."
+}[d.verdict]||"Positive net; below hourly threshold.",te=E("vx",y("span",d.verdict,"verdict "+d.verdict.toLowerCase()),y("b",`${n(d.net_usd)} net · ${n(d.net_per_hour)}/h`),k(ee),k(`${n(d.scenario.capital_usd)} capital · ${d.scenario.horizon_weeks} weeks · ${(100*d.scenario.drop_share).toFixed(1)}% drop`)),ae=s.filter(e=>e.no_token_age_years>=3).sort((e,t)=>t.tvl_usd-e.tvl_usd)[0],ne=w("WHY IT MIGHT NEVER LAUNCH",E("counter-case",y("b",(100*o.odds_diagnostics.event_rate).toFixed(1)+"% snapshot cohort token rate"),y("span"," overall; size/age matched share:"+(100*N).toFixed(0)+"%."),y("p",ae?`${ae.name} has no token after ${ae.no_token_age_years.toFixed(1)} listing-age years at ${n(ae.tvl_usd)} TVL.`:"No older comparison."),y("b","A token may never launch.","hl")),"counter"),oe=[["IMPLIED VALUE",Q,"value"],["VALUE BRIDGE",function(){
 let t=e.tvl_usd;const a=["TVL","base","size","category","growth","if-launch","odds","implied"];return F(e.value_bridge.map((e,n)=>{
 const o=void 0===e.factor?0:t;return t=void 0===e.factor?e.value:t*e.factor,{start:o,end:t,value:t,name:a[n]}
 }),!0,560,"Fitted · log USD.")}(),"bridge"],["SIZE CURVE",function(){
@@ -41,13 +41,13 @@ E("",t,k(`${_.length} peers · category fit · miss ×${h.typicalMiss.loo.fitted
 }(),"curve"],["LAUNCH ODDS",function(){const t=100*e.token_odds,n=Array(10).fill(0);l.filter(f).forEach(e=>{const t=$(e)
 ;null!==t&&n[Math.min(9,Math.floor(2*t))]++});const o=Math.max(...n,1),s=n.map((e,t)=>a("i",{
 l:`${9===t?"≥4.5":t/2+"–"+(t+1)/2} listing-age years:${e}`,z:`height:${Math.max(2,e/o*24)}px`}));return E("odds-grid",a("div",{c:"og",z:"--odds:"+t+"%"
-},y("b",t.toFixed(1)+"%"),y("span","conditional odds")),E("ots",d.odds_contributions.map(e=>E("",y("b",e.term),y("small"," "+e.value)))),E("ab",s),k(`${(100*N).toFixed(0)}% of ${I.length} size/age peers:token recorded.`),k("Peer listing ages; no launch dates."))
+},y("b",t.toFixed(1)+"%"),y("span","conditional odds")),E("ots",d.odds_contributions.map(e=>E("",y("b",e.term),y("small"," "+e.value)))),E("ab",s),k(`${(100*N).toFixed(0)}% of ${I.length} size/age peers:token recorded.`),k("Listing ages, not launch dates."))
 }(),"launch"],["SENSITIVITY · ±1 S.E.",function(){
 const inputs={Intercept:1,"Log TVL":v(e.tvl_usd),["Category: "+e.category]:1,"7-day growth":e.change_7d||0};
 return E("tornado",o.evidence.coefficients.filter(c=>c.term in inputs).map(c=>{
 const delta=Math.abs(c.se*inputs[c.term]);
 return E("pw",y("b",c.term),y("span",`${n(e.implied_value_usd*Math.exp(-delta))} – ${n(e.implied_value_usd*Math.exp(delta))}`));
-}),k("One coefficient ±1 bootstrap s.e.; others and odds fixed. Correlation ignored."));
+}),k("±1 bootstrap s.e.; other terms and odds fixed; covariance ignored."));
 }(),"sensitivity"],["FARM VERDICT · SCENARIO",te,"verdict"],["COST WATERFALL",function(){
 const e=d.costs,t=[["Drop",d.expected_drop_usd],["Gas",-e.gas_in_usd-e.gas_out_usd],["Bridge",-e.bridge_usd],["Slip",-e.slippage_usd],["T-bill",-d.opportunity_usd],["Risk",-d.risk_haircut_usd],["Net",d.net_usd]]
 ;let a=0;return F(t.map(([e,t],n)=>{const o=6===n?0:a;return a=6===n?t:a+t,{name:e,value:t,start:o,end:a}
@@ -58,7 +58,7 @@ r.forEach((r,i)=>{const d=l[s][i],p=d.net_usd>0,u=r===o.capital_usd&&e===o.drop_
 ;c.appendChild(a("button",{type:"button",c:"hc "+(p?"positive":"negative")+(u?" here":"")+(h?" contour":""),"data-capital":r,"data-drop":e,
 l:`${n(r)} capital · ${e}% drop · ${n(d.net_usd)} net · ${d.verdict}`,a:`Set capital ${n(r)} and drop share ${e} percent`,t:u?"●":h?"◇":"",
 o:()=>t.setScenario(r,e)}))})})
-;const p=d.break_even_drop_share_found?`Break-even drop ${(100*d.break_even_drop_share).toFixed(1)}% at ${n(o.capital_usd)}.`:"No break-even up to 100% drop."
+;const p=d.break_even_drop_share_found?`Break-even drop ${(100*d.break_even_drop_share).toFixed(1)}% at ${n(o.capital_usd)}.`:"No break-even at ≤100%."
 ;return E("hw",c,k("● active · ◇ break-even · click to recompute. "+p))
 }(),"heat"],[`FARM PLAN · ${e.farm_plan.length} STEPS / ${d.scenario.horizon_weeks} WEEKS`,function(){
 const t=window.farmPlan(e),o=d.scenario.horizon_weeks,s="radar-plan-"+e.slug,r=E("gantt",t.map((e,t)=>{let r=!1;try{r="1"===localStorage.getItem(s+"-"+t)
