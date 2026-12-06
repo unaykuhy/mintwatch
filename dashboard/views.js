@@ -18,6 +18,7 @@ window.createViews = function(D, U) {
    &&(!f.Capital||(r.farm.break_even_capital_found&&r.farm.break_even_capital_usd<1000)));
   return f.Sort?rows.sort((a,b)=>b.farm.net_per_hour-a.farm.net_per_hour||a.rank-b.rank):rows;
  }
+ function criteria(){return Object.entries({...f,...Object.fromEntries(['query','tier','verdict'].filter(k=>S[k]&&S[k]!=='all').map(k=>[k,S[k]]))}).map(([k,v])=>[k,v===true?({Sort:'Net per hour',Capital:'Break-even below $1k',Excluded:'Not ranked'}[k]):k+': '+(Array.isArray(v)?v.map(x=>typeof x==='number'?x.toPrecision(3):x).join('–'):v)]);}
  function controls(){
   const views=[['Best per hour',{Sort:true}],['Prime targets (big & likely)',{TVL:[med(R.map(r=>r.tvl_usd)),Infinity],Odds:[med(R.map(r=>r.token_odds)),1]}],
    ['Watchlist only',{tier:'watchlist'}],['Low-capital farms (< $1k)',{Capital:true}],['Fresh (< 6 months, no token)',{'Age years':[0,.5]}],
@@ -29,10 +30,10 @@ window.createViews = function(D, U) {
   const ranges=E('details',null,T('summary','Ranges · TVL / odds / value / time'),defs.map(([k,get])=>{
    const all=R.map(get).filter(v=>v!=null),lo=Math.min(...all),hi=Math.max(...all),range=f[k]||[lo,hi],out=T('output',range.map(n=>n.toPrecision(3)).join(' – '));
    return E('label',null,k,out,[0,1].map(i=>E('input',{type:'range','aria-label':k+(i?' maximum':' minimum'),min:lo,max:hi,step:(hi-lo)/200||1,value:range[i],oninput:e=>live(e.target,()=>{
-    const v=[...(f[k]||[lo,hi])];v[i]=+e.target.value;v.sort((a,b)=>a-b);f[k]=v;out.textContent=v.map(n=>n.toPrecision(3)).join(' – ');
+    const v=[...(f[k]||[lo,hi])];v[i]=Math[i?'max':'min'](+e.target.value,v[1-i]);e.target.value=v[i];f[k]=v;out.textContent=v.map(n=>n.toPrecision(3)).join(' – ');
    })})));
   }));
-  const chips=Object.entries({...f,...Object.fromEntries(['query','tier','verdict'].filter(k=>S[k]&&S[k]!=='all').map(k=>[k,S[k]]))}).map(([k,v])=>B(k+': '+(Array.isArray(v)?v.map(x=>typeof x==='number'?x.toPrecision(3):x).join('–'):v)+' ×',()=>{delete f[k];if(k in S)S[k]=k==='query'?'':'all';update();}));
+  const chips=criteria().map(([k,label])=>B(label+' ×',()=>{delete f[k];if(k in S)S[k]=k==='query'?'':'all';update();}));
   return box('vc',box('sv',...views.map(([name,v])=>B(name,()=>load(v))),...saved.map(([name,v])=>B(name,()=>load(v)))),
    box('filters',E('input',{id:'query',type:'search',value:S.query,placeholder:'Search name, slug, category, chain','aria-label':'Search protocols',oninput:e=>live(e.target,()=>S.query=e.target.value)}),
     select('tier',['watchlist','early','off-list']),select('verdict',['FARM','WATCH','SKIP','WAIT']),
@@ -52,7 +53,7 @@ window.createViews = function(D, U) {
   const radar=U.radar(),ids=new Set(rows.map(r=>r.slug));radar.className='mr';
   radar.querySelectorAll('.blip').forEach(n=>{const active=ids.has(n.dataset.slug);n.style.opacity=active?1:.15;n.dataset.active=active;});
   const sum=get=>rows.reduce((n,r)=>n+get(r),0);
-  return box('fo',box('',T('h2','Your filtered field'),E('p',{class:'explainer',text:`Showing ${rows.length} ${S.tier==='all'?'ranked':S.tier} protocols${S.verdict==='all'?'':' with verdict '+S.verdict} for ${F(U.scenario().capital_usd)}; sorted by ${f.Sort?'net per hour':'implied value'}.`}),
+  return box('fo',box('',T('h2','Your filtered field'),E('p',{class:'explainer',text:`Showing ${rows.length} ${S.tier==='all'?'ranked':S.tier} protocols${S.verdict==='all'?'':' with verdict '+S.verdict} for ${F(U.scenario().capital_usd)} over ${U.scenario().horizon_weeks} weeks; ${criteria().map(x=>x[1]).join('; ')}; sorted by ${f.Sort?'net per hour':'implied value'}.`}),
    box('ss',...[rows.length+' rows',F(sum(r=>r.tvl_usd))+' TVL',F(sum(r=>r.implied_value_usd))+' implied',(med(rows.map(r=>r.token_odds))*100).toFixed(1)+'% median odds',F(sum(r=>r.farm.net_usd))+' expected net',(sum(r=>r.farm.hours/Math.max(1,r.farm.scenario.horizon_weeks))).toFixed(1)+' h/week'].map(s=>T('strong',s)))),radar);
  }
  return {controls,list,hist,summary,active:()=>Object.keys(f).length||S.query||S.tier!=='all'||S.verdict!=='all',excluded:()=>f.Excluded};
