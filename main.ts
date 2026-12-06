@@ -294,11 +294,33 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'board.json'), `${JSON.stringify({ rows: board })}\n`);
 
 // Browser payload removes only duplicate step strings, then restores the public board shape.
-const browserRows = board.map((row) => ({ ...row, farm_steps: null, farm: { ...row.farm, farm_steps: null } }));
+const browserRows = board.map((row, index) => ({ ...row, farm_steps: null, farm: { ...row.farm, farm_steps: null, parameters: index ? row.farm.parameters.map((parameter) => parameter.value) : row.farm.parameters } }));
 const verification = {
   board_sha256: createHash('sha256').update(JSON.stringify(board)).digest('hex'),
   implied_total: board.reduce((sum, row) => sum + row.implied_value_usd, 0),
   run_preimage: runPreimage.join(''),
+};
+const ui = {
+  glossary: {
+    Brier: 'Mean squared probability error; lower is better.',
+    'walk-forward': 'Train on older listing cohorts and test later ones; launch dates are unavailable.',
+    LOO: 'Leave one peer out, fit the others, then predict that peer.',
+    'P25–P75': 'The inner half of modelled outcomes, tested on independently held-out peers.',
+  },
+  shortcuts: '/ search · j/k move rows · Enter open · Esc return · c compare · f FARM filter · ? help · Ctrl/⌘K palette',
+  tour: [
+    ['Read the field', 'Radar position shows value; size shows TVL. No launch is promised.', '.bh'],
+    ['Check the evidence', 'Five KPI tiles link to held-out tests.', '.kr'],
+    ['Set your assumptions', 'Capital, time and farming modes recompute locally.', '.sb'],
+    ['Filter and compare', 'Filter the real board, then select two to four protocols.', '.vc'],
+    ['Open a plan', 'Every ranked protocol has a costed ten-step plan.', '.tpn'],
+  ],
+  kpi_tables: [
+    { heads: ['Lane', 'Count'], rows: [...new Set(classified.map((row) => row.lane))].sort().map((lane) => [lane, classified.filter((row) => row.lane === lane).length]) },
+    { heads: ['Test', 'Fitted miss', 'Flat miss'], rows: Object.entries(valueModel.diagnostics.typicalMiss).map(([test, value]) => [test, value.fitted, value.flat]) },
+    { heads: ['Predicted', 'Realised', 'Count'], rows: oddsModel.diagnostics.reliability.map((row) => [row.predicted, row.realised, row.count]) },
+    { heads: ['Band', 'Stated', 'Realised', 'Count'], rows: Object.entries(conformal.coverage).map(([band, value]) => [band, value.stated, value.realised, value.count]) },
+  ],
 };
 const radarData = {
   as_of: snapshot.as_of,
@@ -307,6 +329,7 @@ const radarData = {
   watchlist_size: `${snapshot.watchlist.length} / ${snapshot.watchlist.length}`,
   board_size: board.length,
   verification,
+  ui,
   watchlist: snapshot.watchlist,
   model_version: 'fitted-value + cohort-odds + bootstrap-1',
   run_hash,
@@ -319,7 +342,7 @@ const radarData = {
   universe: classified,
   rows: browserRows,
 };
-const restoreSteps = 'window.RADAR.rows.forEach(r=>{r.farm_steps=r.farm.farm_steps=r.farm_plan.map(s=>{const t=s.action+" Why: "+s.why+" Cost: $"+s.cost_usd+". Time: "+s.minutes+" minutes. Week "+s.week+". Safety gate: "+s.gate;return t.length<=600?t:t.slice(0,596)+"...";});});\n';
+const restoreSteps = 'const m=window.RADAR.rows[0].farm.parameters;window.RADAR.rows.forEach((r,i)=>{if(i)r.farm.parameters=r.farm.parameters.map((value,j)=>({...m[j],value}));r.farm_steps=r.farm.farm_steps=r.farm_plan.map(s=>{const t=s.action+" Why: "+s.why+" Cost: $"+s.cost_usd+". Time: "+s.minutes+" minutes. Week "+s.week+". Safety gate: "+s.gate;return t.length<=600?t:t.slice(0,596)+"...";});});\n';
 writeFileSync(join(out, 'data.js'), 'window.RADAR=' + JSON.stringify(radarData) + ';' + restoreSteps);
 
 function copyFiles(from: string, to: string): string[] {

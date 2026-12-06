@@ -7,7 +7,7 @@ const C=(r,c)=>U.evaluate(r,c,n.drop_share,{hours_per_week:z(r)+(Math.max(m(r),P
 for(let j=0;j<1000&&l>1e-7&&q>0;j++){
 let v;
 for(const r of rs){
-const o=a.find(p=>p.r===r),chain=r.ch[0]||"Unknown",c=o?.capital||0;
+const o=a.find(p=>p.r===r),chain=r.chains[0]||"Unknown",c=o?.capital||0;
 if(!o&&(a.length>=d.positions||m(r)+z(r)+h(a,p=>m(p.r)+z(p.r))>d.hours))continue;
 const x=Math.min(q,l,d.capital*d.protocol/100-c,d.capital*d.chain/100-(ch[chain]||0));if(x<1e-7)continue;
 const f=C(r,c+x),g=f.net_usd-(o?.f.net_usd||0);
@@ -40,7 +40,7 @@ Y.append(T("p",`${u.length} candidates · ${s.a.length} positions · ${F(s.deplo
 const tree=E("div",{c:"alloc",r:"img",a:"Allocation width = capital; exact table below. Reserve stays cash."});
 [...s.a.map(p=>[p.r.name,p.capital,p.f.verdict==="FARM"?"#b9e5d1":"#f4dfa6"]),["Reserve",s.left,"#dfe7e1"]].filter(p=>p[1]>0).forEach(([t,v,c])=>tree.append(E("div",{z:`flex:${v};background:${c}`,t:t+" "+F(v)})));
 Y.append(tree,E("table",{c:"exact"},E("thead",null,E("tr",null,["Protocol","Allocation","Net","Net/h","Setup","Start"].map(v=>T("th",v)))),E("tbody",null,s.a.map(p=>E("tr",null,[p.r.name,F(p.capital),F(p.f.net_usd),F(p.f.net_per_hour),m(p.r).toFixed(2)+" h","W"+p.start].map(v=>T("td",v)))))),T("p",s.a.length?"":"No positive net: cash stays in reserve."));
-for(const [name,f] of [["Chain",p=>p.r.ch[0]||"Unknown"],["Category",p=>p.r.category]])Y.append(T("p",name+": "+[...new Set(s.a.map(f))].map(k=>k+" "+F(h(s.a.filter(p=>f(p)===k),p=>p.capital))).join(" · ")));
+for(const [name,f] of [["Chain",p=>p.r.chains[0]||"Unknown"],["Category",p=>p.r.category]])Y.append(T("p",name+": "+[...new Set(s.a.map(f))].map(k=>k+" "+F(h(s.a.filter(p=>f(p)===k),p=>p.capital))).join(" · ")));
 Y.append(b("Export .ics",()=>W("farm-book.ics",K(s),"text/calendar")),T("h3","Calendar: weeks from snapshot"));
 const es=J(s),max=Math.max(1,...es.map(e=>e.week)),cal=E("div",{r:"list",a:"Weeks since snapshot; bars show action timing."});
 for(const e of es)cal.append(E("div",{c:"book-event",r:"listitem"},T("span","W"+e.week+" · "+e.t),E("div",{c:"g-track"},E("i",{z:"left:"+Math.min(94,e.week/max*94)+"%"}))));Y.append(cal);return Y;
