@@ -12,13 +12,13 @@ S(s,o+15,Math.max(11,r-4),n(t.value)),S(s,o+15,137,t.name)}),E("",s,k(o))}const 
 ;return null!==a&&"excluded"!==t.lane&&Math.abs(v(t.tvl_usd/e.tvl_usd))<.75&&Math.abs(a-(u||0))<1.5
 }),N=I.length?I.filter(f).length/I.length:0,P=e.risk_flags.map(e=>E("rf",y("b","◇"),y("span",e.replace(/_/g," ")),y("i","Observed")))
 ;["Parent token link","Historical TVL volatility"].forEach(e=>P.push(E("rf mf",y("b","◇"),y("span",e),y("i","Not in snapshot"))))
-;const V=x(_,8),D=Math.max(...V.map(e=>e.mcap_usd)),z=E("peer-list",V.map(e=>E("pw",y("b",e.name),y("span",`${e.category} · TVL ${n(e.tvl_usd)} · mcap ${n(e.mcap_usd)} · ${(e.mcap_usd/e.tvl_usd).toFixed(2)}×`),a("i",{
+;const V=x(_,8),D=Math.max(...V.map(e=>e.mcap_usd)),z=E("peer-list",V.map(e=>E("pw",y("b",e.name),y("span",`${e.category} · TVL ${n(e.tvl_usd)} · mcap ${n(e.mcap_usd)} · LOO log residual ${v(e.mcap_usd/o.evidence.predictions.find(t=>t.slug===e.slug).predicted).toFixed(2)}`),a("i",{
 z:`width:${e.mcap_usd/D*100}%`
-}))),k("Residuals: see Evidence.")),O=x(l.filter(t=>/^(watchlist|early|off-list)$/.test(t.lane)&&t.slug!==e.slug),5),U=E("si",O.map(e=>a("button",{
+}))),k("Heuristic distance: |ln TVL ratio| + 1.5 category mismatch + 0.5 no shared chain. LOO errors differ from conformal residuals.")),O=x(l.filter(t=>/^(watchlist|early|off-list)$/.test(t.lane)&&t.slug!==e.slug),5),U=E("si",O.map(e=>a("button",{
 type:"button",c:"sc",o:()=>t.open(e.slug)
 },y("b",e.name),y("span",`${e.category} · ${n(e.tvl_usd)} · ${null===$(e)?"age n/a":$(e).toFixed(1)+"y"}`)))),{lane:H,reason:W,...j}=c
 ;let G=2166136261;for(const e of JSON.stringify(j))G=Math.imul(G^e.charCodeAt(0),16777619)
-;const K=E("rd",k(`Source ${o.source} · ${o.as_of} · model ${o.model_version}`),k("Row FNV-1a:"+(G>>>0).toString(16).padStart(8,"0")),y("pre",JSON.stringify(j,null,2))),B=s[e.rank-2],J=s[e.rank],X=(e,n)=>a("button",{
+;const K=E("rd",k(`Source ${o.source} · ${o.as_of} · model ${o.model_version}`),k("Row FNV-1a:"+(G>>>0).toString(16).padStart(8,"0")),y("pre",JSON.stringify(j,null,2))),nav=t.visible.some(r=>r.slug===e.slug)?t.visible:s,index=nav.findIndex(r=>r.slug===e.slug),B=nav[index-1],J=nav[index+1],X=(e,n)=>a("button",{
 c:"tb",t:n,o:()=>{e&&t.open(e.slug)}}),Y=E("dn",X(B,"← "+(B?.name||"Top")),a("button",{c:"close",type:"button",t:"Close",o:t.close
 }),X(J,(J?.name||"End")+" →")),Z=a("header",{c:"dh"},E("",y("p",`RANK ${e.rank} / ${s.length} · ${e.tier}`,"eyebrow"),a("h2",{id:"detail-title",
 t:e.name
@@ -42,10 +42,12 @@ E("",t,k(`${_.length} peers · category fit · miss ×${h.typicalMiss.loo.fitted
 ;null!==t&&n[Math.min(9,Math.floor(2*t))]++});const o=Math.max(...n,1),s=n.map((e,t)=>a("i",{
 l:`${9===t?"≥4.5":t/2+"–"+(t+1)/2} listing-age years:${e}`,z:`height:${Math.max(2,e/o*24)}px`}));return E("odds-grid",a("div",{c:"og",z:"--odds:"+t+"%"
 },y("b",t.toFixed(1)+"%"),y("span","conditional odds")),E("ots",d.odds_contributions.map(e=>E("",y("b",e.term),y("small"," "+e.value)))),E("ab",s),k(`${(100*N).toFixed(0)}% of ${I.length} size/age peers:token recorded.`),k("Peer listing ages; no launch dates."))
-}(),"launch"],["VALUE FACTORS",function(){const t=e.value_bridge.filter(e=>void 0!==e.factor&&e.factor>0).map(e=>({name:e.step,value:e.factor}))
-;t.sort((e,t)=>Math.abs(v(t.value))-Math.abs(v(e.value)));const n=Math.max(...t.map(e=>Math.abs(v(e.value))),1);return E("tornado",t.map(e=>{
-const t=e.value>=1,o=Math.abs(v(e.value))/n*48;return E("t-row",y("span",e.name),a("i",{c:t?"up":"down",z:`left:${t?50:50-o}%;width:${o}%`
-}),y("b","×"+e.value.toPrecision(2)))}),k("Factors, not ±s.e.; refit s.e.: Evidence."))
+}(),"launch"],["SENSITIVITY · ±1 S.E.",function(){
+const inputs={Intercept:1,"Log TVL":v(e.tvl_usd),["Category: "+e.category]:1,"7-day growth":e.change_7d||0};
+return E("tornado",o.evidence.coefficients.filter(c=>c.term in inputs).map(c=>{
+const delta=Math.abs(c.se*inputs[c.term]);
+return E("pw",y("b",c.term),y("span",`${n(e.implied_value_usd*Math.exp(-delta))} – ${n(e.implied_value_usd*Math.exp(delta))}`));
+}),k("One coefficient ±1 bootstrap s.e.; others and odds fixed. Correlation ignored."));
 }(),"sensitivity"],["FARM VERDICT · SCENARIO",te,"verdict"],["COST WATERFALL",function(){
 const e=d.costs,t=[["Drop",d.expected_drop_usd],["Gas",-e.gas_in_usd-e.gas_out_usd],["Bridge",-e.bridge_usd],["Slip",-e.slippage_usd],["T-bill",-d.opportunity_usd],["Risk",-d.risk_haircut_usd],["Net",d.net_usd]]
 ;let a=0;return F(t.map(([e,t],n)=>{const o=6===n?0:a;return a=6===n?t:a+t,{name:e,value:t,start:o,end:a}

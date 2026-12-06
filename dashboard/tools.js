@@ -24,7 +24,7 @@ name:e,run:()=>r(e)})).concat(["Explorer","Retail","Serious","Whale"].map(e=>({n
 name:e.name,slug:e.slug,run:()=>function(e){const o=c.find(o=>o.slug===e.slug);if(o)return s(o.slug);const a=n("dialog",{a:"Protocol lane"
 },p(e),m("Close",()=>a.close()));document.body.append(a),a.onclose=()=>a.remove(),a.showModal()}(e)})));function d(){
 a.replaceChildren(...search(i,t.value.toLowerCase()).slice(0,15).map(e=>m(e.name+(e.slug?" "+e.slug:""),()=>{l.close(),e.run()})))}
-t.onkeydown=e=>{"Enter"===e.key&&a.querySelector("button")?.click()},l.onclose=()=>l.remove(),document.body.append(l),d(),l.showModal(),t.focus()},
+t.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();a.querySelector("button")?.click()}},l.onclose=()=>l.remove(),document.body.append(l),d(),l.showModal(),t.focus()},
 why:function(){const o=n("div"),a=n("input",{type:"search",a:"Why not ranked search",placeholder:"Search any protocol",i:t});function t(){
 const n=a.value.toLowerCase();o.replaceChildren(...search(e.universe,n).slice(0,20).map(p))}return t(),
 u(d("h2","Why isn't X ranked?"),a,o)},reason:p}};

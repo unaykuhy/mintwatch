@@ -20,13 +20,16 @@ function head(){
  const theme=colors.theme==="light"?"dark":"light";
  colors.theme=theme;try{localStorage.setItem("mintwatch-theme",theme)}catch{}
  document.querySelectorAll(".theme").forEach(b=>{b.textContent=theme==="light"?"☾ Dark":"☀ Light"})
+ }}),r("button",{t:"High contrast",p:colors.contrast==="1",o:()=>{
+ colors.contrast=colors.contrast==="1"?"":"1";
+ document.querySelectorAll("button").forEach(b=>{if(b.textContent==="High contrast")b.setAttribute("aria-pressed",colors.contrast==="1")})
  }})))
 }
 const v=e=>history.replaceState(null,"",location.hash.replace(/^#\/[^?]*/,"#/"+e));function b(){const id=n.sel;n.sel=null,v("board"),k(),t.querySelector('tr[data-slug="'+CSS.escape(id||"")+'"]')?.focus({preventScroll:true})}function f(o){
-const l=a.find(e=>e.slug===o);if(!l)return;n.sel=o,v("p/"+o);const s=t.querySelector(".dv"),i=s?.scrollTop||0,u=window.createProtocolDetail(l,{el:r,
-fmt:d,data:e,rows:a,open:f,close:b,scenario:c.scenario,preview:c.preview,setScenario:c.setScenario,svg:c.svg,add:c.add});s?.remove(),t.appendChild(u),
+const l=a.find(e=>e.slug===o);if(!l)return;n.sel=o,v("p/"+o);const s=t.querySelector(".dv"),q=s?.scrollTop||0,u=window.createProtocolDetail(l,{el:r,
+fmt:d,data:e,rows:a,visible:i.list(),open:f,close:b,scenario:c.scenario,preview:c.preview,setScenario:c.setScenario,svg:c.svg,add:c.add});s?.remove(),t.appendChild(u),
 u.onkeydown=e=>{if(e.key!=="Tab")return;const a=[...u.querySelectorAll("button,input,a")],n=a.length-1;if(document.activeElement===a[e.shiftKey?0:n]){e.preventDefault();a[e.shiftKey?n:0].focus()}};
-u.prepend(head()),u.showModal(),u.scrollTop=i,u.querySelector(".dn").appendChild(g()),u.querySelector(".close").focus({preventScroll:!0})}function k(){
+u.prepend(head()),u.showModal(),u.scrollTop=q,u.querySelector(".dn").appendChild(g()),u.querySelector(".close").focus({preventScroll:!0})}function k(){
 const o=n.sel,h=t.querySelector(".dv")?.scrollTop||0;t.textContent="";const b=i.list(),y=i.active(),_=s("shell",head(),g())
 ;if("board"===n.page){_.append(...y?[]:[c.hero(),c.kpis()],c.scenarioBar(),i.controls()),y&&!i.excluded()&&_.appendChild(i.summary(b)),
 b.length||i.excluded()||_.appendChild(r("p",{t:"No matches. Clear filters for "+a.length+" protocols."}))

@@ -1,5 +1,9 @@
 # MINTWATCH
 
+[![make.fun bounty](https://make.fun/badge/token-radar-01.svg)](https://make.fun/c/token-radar-01)
+[![Live rank](https://make.fun/badge/token-radar-01/unaykuhy/mintwatch/rank.svg)](https://make.fun/c/token-radar-01)
+[![Live reward](https://make.fun/badge/token-radar-01/unaykuhy/mintwatch/reward.svg)](https://make.fun/c/token-radar-01)
+
 MINTWATCH is a pre-token observatory for make.fun bounty `token-radar-01`. It ranks protocols by modelled implied value, explains the evidence, and costs farming plans against the reader's capital and time. All figures come from the sealed November 14, 2026 snapshot or deterministic calculations from it.
 
 ## Run locally
@@ -40,4 +44,16 @@ All three committed screenshots are JPEG images at 1440 x 1080 pixels, each no l
 
 The classification, value, odds, conformal, bootstrap, farm and plan modules are the existing deterministic models. Dashboard presentation does not change their results. `vendor/makefun-board.ts` is the supplied dossier builder. The project is MIT licensed; see [LICENSE](LICENSE).
 
-This is an in-progress entry, not a submission. Submission badges, GitHub About metadata and the final harness bundle/check remain separate release work; no badge URLs are invented here.
+Row 9 QA is complete for the current local kit. This is not a submission. The three live badge URLs are the official kit templates for this repository; an HTTP HEAD check returned 200 and SVG content types on December 6, 2026. Badge values come from make.fun and do not assert that this entry has been submitted or ranked.
+
+## Validation and release status
+
+See [QA.md](QA.md) for the final validation results, the full concept audit, and remaining release work. Two clean builds are byte-identical. The official board contract now checks the emitted top-level `farm_steps` directly. Output files are 0644 and child directories are 0755; the output mount itself is not chmodded.
+
+Node 22.23.4 runs successfully from `/`, with one CPU and networking disabled. A Docker run with an enforced 1 GiB ceiling remains untested because Docker and the cgroup memory controller are unavailable. Browser QA covers direct disk use, offline routes, both themes, all 198 protocol details, filtered navigation, compare and keyboard behavior.
+
+The dashboard adds a session-level High Contrast toggle, an embedded SVG favicon, one-coefficient sensitivity using bootstrap standard errors, and priced-peer LOO log residuals. Marginal sensitivity holds other coefficients and odds fixed and ignores their correlation; it is not a joint interval. Peer similarity remains a labelled heuristic. Previous/next follows the current filtered order when the open protocol is in that list.
+
+The generated dossier remains canonical and below 4 MiB. Its source text budget includes metadata and code fences, so the builder explicitly cuts the last five lines (867 bytes) of `views.js`; no extra raw diagnostics or duplicated snapshot are embedded in the dossier. All validation diagnostics are rendered by the dashboard from local `data.js`.
+
+The installed kit is level 44. A fresh level-127 kit download requires the user's approval before bundling or submitting. Native harness sessions pass the local provenance checks, but the final bundle and run record remain pending. Do not replace native recorded sessions with reconstructed transcripts. GitHub About description, homepage and topics must be set by the user in GitHub settings.

@@ -117,16 +117,11 @@ td>.sub{margin-top:4px;font:11px var(--f)}
 .vf>b{font:650 36px var(--f)}
 .vf svg{max-height:54px}
 .tiny{line-height:1.4}
-.og,.t-row,.g-track,.ghost i{position:relative}
+.og,.g-track,.ghost i{position:relative}
 .og{height:12px;background:linear-gradient(to right,var(--g) var(--odds),var(--b) var(--odds));margin:20px 0 8px}
 .og b{position:absolute;top:-20px;font:600 16px var(--f)}
-.og span,.t-row b{float:right}
+.og span{float:right}
 .ab{height:26px}
-.t-row{height:24px;border-bottom:var(--l);font-size:11px}
-.t-row:before{content:'';position:absolute;left:50%;height:100%;border-left:var(--l)}
-.t-row i{position:absolute;top:8px;height:8px;background:var(--n)}
-.t-row i.up{background:var(--g)}
-.t-row span,.t-row b{position:relative;z-index:1;background:var(--s)}
 .vx>b{font:600 18px var(--f);margin:14px 0}
 .hg{grid-template-columns:75px repeat(var(--cols),minmax(0,1fr));gap:2px;align-items:center}
 .hlb,.hh{font:11px var(--f);text-align:center}
@@ -177,3 +172,4 @@ dialog::backdrop{background:#060a13bb}
 @media(max-width:900px){.shell,.dv{padding:16px}.top,.tm,.pr,.dh,.dn{flex-wrap:wrap}.bh,.eg,.fo{grid-template-columns:1fr}.kr,.sfs,.gantt{grid-template-columns:repeat(2,1fr)}.dv{display:block}.dsec{margin-bottom:10px}}
 @media(prefers-contrast:more){:root{--m:var(--i);--b:var(--i)}}
 @media print{:root{--c:#fff;--s:#fff;--h:#eee;--i:#111;--m:#333;--b:#888;--a:#075544}.ts,.dv{max-height:none;overflow:visible}.dv{position:relative}.tabs,.theme,#tray{display:none}}
+:root[data-contrast="1"]{--m:var(--i);--b:var(--i)}

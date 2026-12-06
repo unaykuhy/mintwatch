@@ -1,5 +1,5 @@
 // Build the ranked token-radar board and its static dashboard from one sealed snapshot.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +15,8 @@ import { buildDossier } from './vendor/makefun-board.ts';
 
 import { stripTypeScriptTypes } from 'node:module';
 const here = fileURLToPath(new URL('.', import.meta.url));
+// New outputs remain readable even when the harness starts with a restrictive umask.
+process.umask(0o022);
 const TEXT_MAX_BYTES = 65_536;
 const SCREENSHOT_CAPS = { max: 4, max_bytes: 524_288 };
 const IMAGE_NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/;
@@ -143,6 +145,7 @@ interface BoardEntry {
   implied_range: ReturnType<typeof conformal.range> & { coverage: typeof conformal.coverage };
   value_bridge: Array<{ step: string; value?: number; factor?: number }>;
   farm: ReturnType<typeof evaluateFarm> & { scenario: Record<string, number | string>; farm_steps: string[]; rank_histogram: Array<{ rank: number; count: number }>; rank_median: number; odds_contributions: Array<{ term: string; value: string; direction: string }> };
+  farm_steps: string[];
   farm_plan: Array<FarmPlanStep & { cost_basis: 'assumption'; time_basis: 'assumption' }>;
   risk_flags: string[];
   peers: string[];
@@ -236,6 +239,7 @@ const staged = candidates.map((protocol) => {
       implied_range: { ...range, coverage: conformal.coverage },
       value_bridge: bridge,
       farm,
+      farm_steps: farmSteps,
       farm_plan: plan,
       risk_flags: riskFlags,
       peers: closest,
@@ -251,14 +255,8 @@ for (let index = 1; index < board.length; index++) {
   }
 }
 
-// The starter gate checks rank order, implied value, and bounded text steps through its original row shape.
-const gateRows = board.map((row) => ({
-  rank: row.rank,
-  slug: row.slug,
-  implied_value_usd: row.implied_value_usd,
-  farm_steps: row.farm.farm_steps,
-})) as unknown as BoardRow[];
-const issue = boardIssue(gateRows, snapshot as Snapshot);
+// Validate the exact public row shape, including top-level farm_steps.
+const issue = boardIssue(board as unknown as BoardRow[], snapshot as Snapshot);
 if (issue !== null) {
   process.stderr.write(`token radar: the model wrote a board the gate refuses: ${issue}\n`);
   process.exit(1);
@@ -288,12 +286,14 @@ writeFileSync(join(out, 'data.js'), `window.RADAR=${JSON.stringify(radarData)};\
 function copyFiles(from: string, to: string): string[] {
   if (!existsSync(from)) return [];
   mkdirSync(to, { recursive: true });
+  chmodSync(to, 0o755);
   const copied: string[] = [];
   for (const name of readdirSync(from)) {
     if (name.startsWith('.')) continue;
     const path = join(from, name);
     if (!statSync(path).isFile()) continue;
     copyFileSync(path, join(to, name));
+    chmodSync(join(to, name), 0o644);
     copied.push(name);
   }
   return copied;
@@ -392,6 +392,9 @@ writeFileSync(join(out, 'dossier.json'), buildDossier(out, {
   dashboard: { max_files: 400, max_bytes: 4_194_304 },
 }));
 
+for (const name of ['board.json', 'data.js', 'dossier.json', 'dashboard/farm-runtime.js']) {
+  chmodSync(join(out, name), 0o644);
+}
 const laneCounts = Object.fromEntries([...new Set(classified.map((row) => row.lane))]
   .sort()
   .map((lane) => [lane, classified.filter((row) => row.lane === lane).length]));
