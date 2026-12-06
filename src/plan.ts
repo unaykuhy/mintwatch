@@ -63,7 +63,7 @@ function categoryAction(category: string, name: string, chain: string, capital: 
   };
 }
 
-/** Build a deterministic, protocol-specific nine-step plan from its snapshot category and chain. */
+/** Build a deterministic, protocol-specific ten-step plan from its snapshot category and chain. */
 export function generateFarmPlan(
   protocol: SnapshotProtocol,
   scenario: FarmScenario,
@@ -85,6 +85,7 @@ export function generateFarmPlan(
     { week: 0, action: strategy.testAction, why: 'A small transaction tests the protocol-specific route before full sizing.', cost_usd: chainGas * 2, minutes: 20, gate: 'Stop if withdrawal fails, costs are unclear, or the interface requests a seed phrase.' },
     { week: 1, action: strategy.fullAction, why: 'The ' + category + ' position is the tracked action; exposure stays inside the scenario.', cost_usd: chainGas, minutes: 20, gate: 'Recheck approvals and retain enough native asset for an exit.' },
     { week: 2, action: 'Review ' + protocol.name + ' TVL, your position, and official notices once this week.', why: ageNote + ' Weekly checks keep the position aligned with the snapshot-based thesis.', cost_usd: 0, minutes: 10, gate: 'Exit or reduce if TVL falls more than 10% in seven days or a security incident is reported.' },
+    { week: Math.min(3, horizon), action: 'Set and review exit rules for ' + protocol.name + ': reduce or withdraw after a TVL fall above 10% in seven days, a security incident, or a verified token claim snapshot ending.', why: 'A written exit rule separates capital protection from an unverified future reward.', cost_usd: 0, minutes: 10, gate: 'Verify the event through the protocol official interface before acting; preserve an accessible withdrawal route.' },
     { week: Math.min(6, horizon), action: 'Record the ' + protocol.name + ' position value, fees, and transaction IDs; repeat only its verified ' + category + ' action if needed.', why: 'A dated record supports a later cost and eligibility review.', cost_usd: chainGas, minutes: 15, gate: 'Do not add capital only to chase an unverified points promise.' },
     { week: horizon, action: 'At week ' + horizon + ', compare ' + protocol.name + ' realised costs and return with the T-bill opportunity cost, then withdraw if the thesis no longer pays.', why: 'The horizon review makes the planned exit explicit.', cost_usd: chainGas, minutes: 20, gate: 'Confirm withdrawal completion and revoke unused approvals where supported.' },
   ];

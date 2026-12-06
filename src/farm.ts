@@ -7,6 +7,9 @@ export interface FarmScenario {
   drop_share: number;
   hours_per_week: number;
   funding_chain: string;
+  share_mode?: 'simple' | 'time-weighted';
+  odds_mode?: 'ever' | 'horizon';
+  points_started_weeks?: number;
 }
 
 export const DEFAULT_FARM_SCENARIO: FarmScenario = {
@@ -112,9 +115,9 @@ function economics(
 ): ScenarioMath {
   const capital = Math.max(0, finite(scenario.capital_usd, 0));
   const horizon = Math.max(0, finite(scenario.horizon_weeks, 0));
-  const weeksSoFar = Math.max(0, ageYears * WEEKS_PER_YEAR);
-  const yourPoints = capital * horizon;
-  const totalPoints = Math.max(1e-9, protocol.tvl_usd * (weeksSoFar + Math.max(0, weeksToLaunch)) + yourPoints);
+  const weeksSoFar = Math.max(0, finite(scenario.points_started_weeks ?? ageYears * WEEKS_PER_YEAR, ageYears * WEEKS_PER_YEAR));
+  const yourPoints = capital * (scenario.share_mode === 'simple' ? 1 : horizon);
+  const totalPoints = Math.max(1e-9, protocol.tvl_usd * (scenario.share_mode === 'simple' ? 1 : weeksSoFar + Math.max(0, weeksToLaunch)) + yourPoints);
   const share = clamp(yourPoints / totalPoints, 0, 1);
   const expectedDrop = Math.max(0, ifLaunchValueUsd) * clamp(dropShare, 0, 1) * share * clamp(pEver, 0, 1);
   const targetChain = protocol.chains[0] ?? 'Unknown';
@@ -143,29 +146,31 @@ export function evaluateFarm(
   const ageYears = noTokenAgeYears === null ? 1 : Math.max(0, finite(noTokenAgeYears, 1));
   const weeksToLaunch = Math.max(0, finite(odds.expected_weeks, 0));
   const pEver = clamp(finite(odds.p_ever, 0), 0, 1);
-  const baseline = economics(protocol, ageYears, weeksToLaunch, pEver, ifLaunchValueUsd, scenario, scenario.drop_share);
+  const probability = scenario.odds_mode === 'horizon' ? clamp(finite(odds.p_horizon, 0), 0, 1) : pEver;
+  const baseline = economics(protocol, ageYears, weeksToLaunch, probability, ifLaunchValueUsd, scenario, scenario.drop_share);
 
   // Reward is concave in capital; costs scale linearly beyond fixed transaction costs.
   const horizon = Math.max(0, finite(scenario.horizon_weeks, 0));
-  const priorPoints = Math.max(0, protocol.tvl_usd)
-    * (Math.max(0, ageYears * WEEKS_PER_YEAR) + weeksToLaunch);
+  const duration = scenario.share_mode === 'simple' ? 1 : horizon;
+  const priorPoints = Math.max(0, protocol.tvl_usd) * (scenario.share_mode === 'simple' ? 1
+    : Math.max(0, finite(scenario.points_started_weeks ?? ageYears * WEEKS_PER_YEAR, ageYears * WEEKS_PER_YEAR)) + weeksToLaunch);
   const rewardScale = Math.max(0, ifLaunchValueUsd)
-    * clamp(scenario.drop_share, 0, 1) * pEver * horizon;
+    * clamp(scenario.drop_share, 0, 1) * probability * duration;
   const linearCostRate = SLIPPAGE_RATE
     + (TBILL_RATE - DEPOSIT_YIELD) * horizon / WEEKS_PER_YEAR
     + riskRate(protocol.tvl_usd, ageYears) * horizon / 52;
-  const maxNetCapital = horizon > 0 && priorPoints > 0 && linearCostRate > 0
-    ? Math.max(0, (Math.sqrt(rewardScale * priorPoints / linearCostRate) - priorPoints) / horizon)
+  const maxNetCapital = duration > 0 && priorPoints > 0 && linearCostRate > 0
+    ? Math.max(0, (Math.sqrt(rewardScale * priorPoints / linearCostRate) - priorPoints) / duration)
     : 0;
   let capitalLow = 0;
   let capitalHigh = maxNetCapital;
   const capitalFound = maxNetCapital > 0
-    && economics(protocol, ageYears, weeksToLaunch, pEver, ifLaunchValueUsd,
+    && economics(protocol, ageYears, weeksToLaunch, probability, ifLaunchValueUsd,
       { ...scenario, capital_usd: maxNetCapital }, scenario.drop_share).net > 0;
   if (capitalFound) {
     for (let iteration = 0; iteration < 60; iteration++) {
       const middle = (capitalLow + capitalHigh) / 2;
-      const trial = economics(protocol, ageYears, weeksToLaunch, pEver, ifLaunchValueUsd,
+      const trial = economics(protocol, ageYears, weeksToLaunch, probability, ifLaunchValueUsd,
         { ...scenario, capital_usd: middle }, scenario.drop_share);
       if (trial.net > 0) capitalHigh = middle;
       else capitalLow = middle;
@@ -173,11 +178,11 @@ export function evaluateFarm(
   }
   let dropLow = 0;
   let dropHigh = 1;
-  const dropFound = economics(protocol, ageYears, weeksToLaunch, pEver, ifLaunchValueUsd, scenario, 1).net > 0;
+  const dropFound = economics(protocol, ageYears, weeksToLaunch, probability, ifLaunchValueUsd, scenario, 1).net > 0;
   if (dropFound) {
     for (let iteration = 0; iteration < 60; iteration++) {
       const middle = (dropLow + dropHigh) / 2;
-      if (economics(protocol, ageYears, weeksToLaunch, pEver, ifLaunchValueUsd, scenario, middle).net > 0) dropHigh = middle;
+      if (economics(protocol, ageYears, weeksToLaunch, probability, ifLaunchValueUsd, scenario, middle).net > 0) dropHigh = middle;
       else dropLow = middle;
     }
   }
@@ -209,7 +214,7 @@ export function evaluateFarm(
       { name: 'p_ever', value: pEver, basis: 'fitted', note: 'Conditional odds from the dated peer cohort.' },
       { name: 'p_horizon', value: clamp(finite(odds.p_horizon, 0), 0, 1), basis: 'fitted', note: 'Conditional cohort odds of a token event during the selected horizon.' },
       { name: 'weeks_to_launch', value: weeksToLaunch, basis: 'fitted', note: 'Expected weeks from the listing-age cohort; listing age proxies launch timing.' },
-      { name: 'weeks_so_far', value: ageYears * WEEKS_PER_YEAR, basis: 'assumption', note: 'Points are assumed to accrue since protocol listing.' },
+      { name: 'weeks_so_far', value: Math.max(0, finite(scenario.points_started_weeks ?? ageYears * WEEKS_PER_YEAR, ageYears * WEEKS_PER_YEAR)), basis: 'assumption', note: 'Points history defaults to protocol listing age; the user may override it.' },
       { name: 'weeks_per_year', value: WEEKS_PER_YEAR, basis: 'assumption', note: 'Conversion used for listing age and opportunity cost.' },
       { name: 'tvl_average_usd', value: protocol.tvl_usd, basis: 'assumption', note: 'Current TVL stands in for average TVL over the points window.' },
       { name: 'gas_in_usd', value: baseline.costs.gas_in_usd, basis: 'assumption', note: 'Illustrative chain gas estimate for opening the position.' },
@@ -230,6 +235,8 @@ export function evaluateFarm(
       { name: 'value_of_time_usd_per_hour', value: VALUE_OF_TIME_USD_PER_HOUR, basis: 'assumption', note: 'Minimum hourly return for a FARM verdict.' },
       { name: 'exit_change_7d_pct', value: EXIT_CHANGE_7D, basis: 'assumption', note: 'Seven-day TVL decline percentage that triggers WAIT.' },
       { name: 'missing_listing_age_years', value: 1, basis: 'assumption', note: 'Fallback listing age when unavailable in the snapshot.' },
+      { name: 'share_mode', value: scenario.share_mode ?? 'time-weighted', basis: 'assumption', note: 'Simple share is capital divided by TVL plus capital; time-weighted share also includes points history.' },
+      { name: 'odds_mode', value: scenario.odds_mode ?? 'ever', basis: 'assumption', note: 'Ever keeps points eligible after the farming horizon; horizon counts only token events within it.' },
     ],
   };
 }
