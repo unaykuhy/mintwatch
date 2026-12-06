@@ -2,7 +2,7 @@ window.createViews=function(e,t){
 const{el:r,fmt:a,state:i,render:n}=t,l=e.rows,M=e.ui.views,o=(e,t)=>r(e,{t:t}),s=(e,t)=>r('button',{t:e,o:t}),c=e=>(e.sort((e,t)=>e-t),e.length?(e[e.length-1>>1]+e[e.length>>1])/2:0),u=(e,...t)=>r('div',{c:e},...t);
 const d=M.fields.map(([name,key])=>[name,e=>key==='setup'?M.setup[e.slug]:key.split('.').reduce((v,k)=>v[k],e)]);
 let m={},p=[];try{p=JSON.parse(localStorage.getItem('radar-views')||'[]',(e,t)=>'Infinity'===t?1/0:'-Infinity'===t?-1/0:t)}catch{}
-function h(){i.page='board';t.clearLane();n()}
+function h(){i.page=m.Excluded?'why':'board';delete m.Excluded;t.clearLane();n()}
 function f(){i.query='';i.tier=i.verdict='all';m={}}
 function y(e,t){const r=e.closest('.vc');t();r.remove();h();const a=document.querySelector('.vc');r.querySelector('.fs').replaceWith(a.querySelector('.fs'));a.replaceWith(r);e.focus()}
 function v(){return Object.entries({...m,...Object.fromEntries(['query','tier','verdict'].filter(e=>i[e]&&'all'!==i[e]).map(e=>[e,i[e]]))}).map(([e,t])=>[e,t===true?M.chips[e]:e+': '+(Array.isArray(t)?t.map(e=>typeof e==='number'?e.toPrecision(3):e).join('–'):t)])}
