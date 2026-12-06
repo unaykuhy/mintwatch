@@ -201,7 +201,7 @@ const radarData = {
   odds_diagnostics: oddsModel.diagnostics,
   conformal: conformal.coverage,
   bootstrap: { seed: bootstrap.seed, replicates: bootstrap.replicates, mean_rank_spread: bootstrap.meanSpread },
-  universe: classified.map((protocol) => ({ slug: protocol.slug, name: protocol.name, lane: protocol.lane, reason: protocol.reason })),
+  universe: classified,
   rows: board,
 };
 writeFileSync(join(out, 'data.js'), `window.RADAR=${JSON.stringify(radarData)};\n`);
@@ -224,13 +224,28 @@ copyFiles(join(here, 'dashboard'), join(out, 'dashboard'));
 
 // Transpile the shared evaluator without changing its source or duplicating its formulas.
 // Only constant bindings are exposed as user assumptions; risk keeps its age/TVL premiums.
+const runtimeNames: Record<string, string> = {
+  DEFAULT_FARM_SCENARIO: 'DEFAULT_SCENARIO', CHAIN_GAS_USD: 'GAS_USD',
+  SMALL_TVL_RISK_PREMIUM: 'SMALL_RISK', YOUNG_PROTOCOL_RISK_PREMIUM: 'YOUNG_RISK',
+  TVL_LOG10_RISK_SCALE: 'TVL_SCALE', YOUNG_PROTOCOL_FULL_RISK_AGE_YEARS: 'FULL_AGE',
+  VALUE_OF_TIME_USD_PER_HOUR: 'HOURLY_VALUE', BRIDGE_SOURCE_GAS_FACTOR: 'BRIDGE_FACTOR',
+  ifLaunchValueUsd: 'launchValue', noTokenAgeYears: 'listingAge', weeksToLaunch: 'waitWeeks',
+  maxNetCapital: 'optimal', linearCostRate: 'costRate', rewardScale: 'rewards',
+  capitalLow: 'capLo', capitalHigh: 'capHi', dropLow: 'dropLo', dropHigh: 'dropHi',
+  baseline: 'base', targetChain: 'chain', riskHaircut: 'riskCost', totalCosts: 'fees',
+  priorPoints: 'prior', totalPoints: 'allPoints', yourPoints: 'points',
+};
 const farmSource = stripTypeScriptTypes(readFileSync(join(here, 'src/farm.ts'), 'utf8'), { mode: 'strip' })
   // Remove empty type-erasure placeholders while retaining readable source formatting.
   .replace(/^[ \t]*\n/gm, '')
+  .replace(/\S[ \t]{2,}/g, (padding) => `${padding[0]} `)
+  .replace(/^[ \t]*\/\/[^\n]*\n/gm, '')
   .replace(/^export /gm, '')
   .replace(/^const TBILL_RATE = [^;]+;/m, 'const TBILL_RATE = assumptions.tbill_rate;')
   .replace(/^const VALUE_OF_TIME_USD_PER_HOUR = [^;]+;/m, 'const VALUE_OF_TIME_USD_PER_HOUR = assumptions.value_of_time;')
-  .replace(/^const RISK_BASE_RATE = [^;]+;/m, 'const RISK_BASE_RATE = assumptions.risk_base;');
+  .replace(/^const RISK_BASE_RATE = [^;]+;/m, 'const RISK_BASE_RATE = assumptions.risk_base;')
+  .replace(/\/\*\*[^]*?\*\//g, '')
+  .replace(new RegExp(`\\b(${Object.keys(runtimeNames).join('|')})\\b`, 'g'), (name) => runtimeNames[name]!);
 writeFileSync(join(out, 'dashboard/farm-runtime.js'),
   '// Compiled from the unchanged src/farm.ts; formulas are shared with main.ts.\n'
   + 'window.createFarmEngine = function (assumptions) {\n' + farmSource

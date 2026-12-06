@@ -1,164 +1,201 @@
-// Protocol evidence view; all observations come from RADAR and farm.ts.
-window.createProtocolDetail = function (row, ui) {
+window.createProtocolDetail = function (r, ui) {
   'use strict';
-  var el = ui.el, fmt = ui.fmt, data = ui.data, rows = ui.rows, all = data.universe || [];
-  var protocol = all.find(function (p) { return p.slug === row.slug; }) || {};
-  var farm = row.farm || {}, range = row.implied_range || {}, age = row.no_token_age_years;
-  var hist = farm.rank_histogram || [], fit = data.value_diagnostics.coefficients || {};
-  var priced = all.filter(function (p) { return p.lane === 'priced-peer' && p.tvl_usd > 0 && p.mcap_usd > 0; });
-  var excluded = new Set((data.value_diagnostics.excludedPeers || []).map(function (p) { return p.slug; }));
-  var fitting = priced.filter(function (p) { return !excluded.has(p.slug); });
-  var peers = near(fitting, 8), neighbors = near(all.filter(function (p) { return ['watchlist', 'early', 'off-list'].indexOf(p.lane) >= 0 && p.slug !== row.slug; }), 5);
-  function sec(title, body, cls) { return el('section', { class: 'dsec ' + (cls || '') }, el('h3', { text: title }), body); }
-  function s(tag, attrs, value) { var n = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); }); if (value !== undefined) n.textContent = value; return n; }
-  function add(parent, tag, attrs, value) { var n = s(tag, attrs, value); parent.appendChild(n); return n; }
-  function text(x, y, value, cls, anchor) { return s('text', { x: x, y: y, class: cls || '', 'text-anchor': anchor || 'middle' }, value); }
-  function ageAt(p) { if (!p.listed_at || !data.as_of) return null; var n = (Date.parse(data.as_of) - Date.parse(p.listed_at)) / 31557600000; return Number.isFinite(n) && n >= 0 ? n : null; }
-  function dist(p) { return Math.abs(Math.log(Math.max(1, p.tvl_usd)) - Math.log(Math.max(1, row.tvl_usd))) + (p.category === row.category ? 0 : 1.5) + ((p.chains || []).some(function (c) { return (row.chains || []).indexOf(c) >= 0; }) ? 0 : .5); }
-  function near(set, count) { return set.slice().sort(function (a, b) { return dist(a) - dist(b) || (a.slug < b.slug ? -1 : 1); }).slice(0, count); }
-  function histogram() {
-    var box = el('div', { class: 'rank-hist-small', title: 'Bootstrap rank counts across 200 refits' });
-    var max = hist.reduce(function (m, b) { return Math.max(m, b.count); }, 1);
-    hist.forEach(function (b) { box.appendChild(el('i', { title: 'Rank ' + b.rank + ': ' + b.count + ' refits', style: 'height:' + Math.max(2, b.count / max * 28) + 'px' })); });
-    return box;
-  }
+  const {el, fmt, data, rows, svg, add} = ui, all = data.universe;
+  const p = all.find(p => p.slug === r.slug), f = r.farm, range = r.implied_range;
+  const fit = data.value_diagnostics, coef = fit.coefficients, age = r.no_token_age_years;
+  const excluded = new Set(fit.excludedPeers.map(p => p.slug));
+  const peers = all.filter(p => p.lane === 'priced-peer' && !excluded.has(p.slug));
+  const token = p => /^(priced-peer|token-recorded)$/.test(p.lane);
+  const ageAt = p => p.listed_at ? (Date.parse(data.as_of) - Date.parse(p.listed_at)) / 31557600000 : null;
+  const dist = p => Math.abs(log(p.tvl_usd / r.tvl_usd)) + (p.category === r.category ? 0 : 1.5) + (p.chains.some(c => r.chains.includes(c)) ? 0 : .5);
+  const near = (set, n) => set.slice().sort((a, b) => dist(a) - dist(b) || a.slug.localeCompare(b.slug, 'en')).slice(0, n);
+  const txt = (tag, text, cls) => el(tag, {text, class: cls || ''});
+  const para = text => txt('p', text, 'tiny');
+  const box = (cls, ...children) => el('div', {class: cls}, ...children);
+  const sec = (title, body, cls) => el('section', {class: 'dsec d-' + cls}, txt('h3', title), body);
+  const chart = (w, h, label) => svg('svg', {viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': label});
+  const label = (n, x, y, text, anchor = 'middle') => add(n, 'text', {x, y, 'text-anchor': anchor}, text);
+  const rect = (n, x, y, width, height, fill) => add(n, 'rect', {x, y, width, height, fill, rx: 2});
+  const line = (n, x1, y1, x2, y2) => add(n, 'line', {x1, y1, x2, y2, stroke: '#a8bbb0'});
+  const log = Math.log;
+  const mint = '#39a77c', coral = '#df7b6b', cyan = '#43bce3';
+  const hist = f.rank_histogram, maxCount = Math.max(...hist.map(b => b.count), 1);
+  const histogram = box('rank-hist-small', hist.map(b => el('i', {
+    title: `Rank ${b.rank}: ${b.count} refits`, style: `height:${Math.max(2, b.count / maxCount * 28)}px`
+ })));
   function fan() {
-    var svg = s('svg', { viewBox: '0 0 440 58', role: 'img', 'aria-label': 'Implied value range with 80 percent and 50 percent bands' });
-    var lo = Math.max(0, range.p10 || 0), hi = Math.max(lo + 1, range.p90 || row.implied_value_usd || 1), scale = function (v) { return 12 + 416 * (v - lo) / (hi - lo); };
-    add(svg, 'rect', { x: 12, y: 15, width: 416, height: 25, rx: 5, fill: '#e6eee9' });
-    add(svg, 'rect', { x: scale(range.p25 || lo), y: 15, width: Math.max(1, scale(range.p75 || hi) - scale(range.p25 || lo)), height: 25, rx: 5, fill: '#72bd9e' });
-    add(svg, 'line', { x1: scale(row.implied_value_usd), x2: scale(row.implied_value_usd), y1: 8, y2: 47, stroke: '#123d2c', 'stroke-width': 3 });
-    svg.appendChild(text(12, 55, fmt(lo), '', 'start')); svg.appendChild(text(428, 55, fmt(hi), '', 'end'));
-    return svg;
-  }
-  function bridgeChart() {
-    var svg = s('svg', { viewBox: '0 0 560 156', role: 'img', 'aria-label': 'Value bridge from TVL through fitted multipliers and token odds' });
-    var source = row.value_bridge || [], vals = [], cur = row.tvl_usd;
-    source.forEach(function (b, i) {
-      if (i === 0) cur = b.value || row.tvl_usd;
-      else if (b.factor !== undefined) cur *= b.factor;
-      else if (b.value !== undefined) cur = b.value;
-      vals.push({ label: b.step, value: Math.max(0, cur), factor: b.factor });
-    });
-    var max = Math.max.apply(null, vals.map(function (v) { return v.value; }).concat([1]));
-    var base = 119, step = 560 / Math.max(1, vals.length), prev = null;
-    vals.forEach(function (v, i) {
-      var x = step * i + 14, h = Math.max(3, Math.log1p(v.value) / Math.log1p(max) * 84), y = base - h;
-      if (prev) add(svg, 'line', { x1: prev.x + 30, y1: prev.y, x2: x, y2: y, stroke: '#a8bbb0', 'stroke-dasharray': '3 3' });
-      add(svg, 'rect', { x: x, y: y, width: 30, height: h, rx: 3, fill: i === vals.length - 1 ? '#43bce3' : !prev || v.value >= prev.value ? '#39a77c' : '#df7b6b' });
-      svg.appendChild(text(x + 15, Math.max(11, y - 4), fmt(v.value), 'chart-value'));
-      svg.appendChild(text(x + 15, 137, v.label.replace('category effect', 'category').replace('7-day growth', 'growth').replace('if-launch value', 'if-launch'), 'chart-label'));
-      prev = { x: x, y: y };
-    });
-    return svg;
-  }
+    const n = chart(440, 58, 'Implied value: 80% outer band, 50% inner band');
+    const lo = range.p10, hi = Math.max(lo + 1, range.p90), x = v => 12 + 416 * (v - lo) / (hi - lo);
+    rect(n, 12, 15, 416, 25, '#e6eee9');
+    rect(n, x(range.p25), 15, Math.max(1, x(range.p75) - x(range.p25)), 25, '#72bd9e');
+    add(n, 'line', {x1: x(r.implied_value_usd), x2: x(r.implied_value_usd), y1: 8, y2: 47, stroke: '#123d2c', 'stroke-width': 3});
+    label(n, 12, 55, fmt(lo), 'start'); label(n, 428, 55, fmt(hi), 'end');
+    return n;
+ }
+  function waterfall(parts, logarithmic, width, caption) {
+    const n = chart(width, 156, caption), values = parts.flatMap(p => [p.start, p.end]);
+    const lo = Math.min(0, ...values), hi = Math.max(1, ...values);
+    const y = v => 119 - (logarithmic ? Math.log1p(v) / Math.log1p(hi) : (v - lo) / (hi - lo)) * 90;
+    const step = width / parts.length;
+    line(n, 4, y(0), width - 4, y(0));
+    parts.forEach((p, i) => {
+      const x = i * step + 12, top = Math.min(y(p.start), y(p.end));
+      if (i) line(n, x - step + 30, y(parts[i - 1].end), x, y(parts[i - 1].end));
+      rect(n, x, top, 30, Math.max(2, Math.abs(y(p.start) - y(p.end))), i === parts.length - 1 ? cyan : p.end >= p.start ? mint : coral);
+      label(n, x + 15, Math.max(11, top - 4), fmt(p.value)); label(n, x + 15, 137, p.name);
+   });
+    return box('', n, para(caption));
+ }
+  function bridge() {
+    let total = r.tvl_usd;
+    const names = ['TVL', 'base', 'size', 'category', 'growth', 'if-launch', 'odds', 'implied'];
+    const parts = r.value_bridge.map((b, i) => {
+      const start = b.factor === undefined ? 0 : total;
+      total = b.factor === undefined ? b.value : total * b.factor;
+      return {start, end: total, value: total, name: names[i]};
+   });
+    return waterfall(parts, true, 560, 'Fitted multiplicative bridge · log scale · USD totals.');
+ }
   function scatter() {
-    var svg = s('svg', { viewBox: '0 0 560 188', role: 'img', 'aria-label': 'Log TVL versus log market cap for fitting priced peers, fitted curve, uncertainty band, and this protocol' });
-    var xvals = fitting.map(function (p) { return Math.log(p.tvl_usd); }).concat([Math.log(row.tvl_usd)]);
-    var x0 = Math.min.apply(null, xvals), x1 = Math.max.apply(null, xvals), a = Number(fit.a) || 0, b = Number(fit.b) || 0;
-    var effect = Number((fit.categoryEffects || {})[row.category]) || 0, growth = Number(fit.growth) || 0;
-    var gx = function (v) { return 42 + (v - x0) / (x1 - x0 || 1) * 500; };
-    var pred = function (x) { return a + b * x + effect + growth * (row.change_7d || 0); };
-    var miss = Math.max(1.2, Number((data.value_diagnostics.typicalMiss || {}).loo && data.value_diagnostics.typicalMiss.loo.fitted) || 1.2);
-    var ys = fitting.map(function (p) { return Math.log(p.mcap_usd); }).concat([pred(Math.log(row.tvl_usd)) - Math.log(miss), pred(Math.log(row.tvl_usd)) + Math.log(miss)]);
-    var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), gy = function (v) { return 154 - (v - y0) / (y1 - y0 || 1) * 130; };
-    add(svg, 'line', { x1: 42, y1: 154, x2: 542, y2: 154, stroke: '#91a49a' });
-    add(svg, 'line', { x1: 42, y1: 20, x2: 42, y2: 154, stroke: '#91a49a' });
-    var band = [], upper = [], lower = [];
-    for (var i = 0; i <= 20; i++) { var x = x0 + (x1 - x0) * i / 20, yy = pred(x); upper.push([gx(x), gy(yy + Math.log(miss))]); lower.unshift([gx(x), gy(yy - Math.log(miss))]); band.push(gx(x) + ',' + gy(yy)); }
-    add(svg, 'polygon', { points: upper.concat(lower).map(function (p) { return p.join(','); }).join(' '), fill: '#b8dfcf', opacity: .42 });
-    add(svg, 'polyline', { points: band.join(' '), fill: 'none', stroke: '#167a58', 'stroke-width': 2 });
-    fitting.forEach(function (p) { add(svg, 'circle', { cx: gx(Math.log(p.tvl_usd)), cy: gy(Math.log(p.mcap_usd)), r: 2.6, fill: '#899d91', opacity: .7 }); });
-    var targetX = Math.log(row.tvl_usd), targetY = pred(targetX), closest = near(fitting, 5);
-    add(svg, 'text', { x: gx(targetX), y: gy(targetY) + 5, fill: '#bb5d40', 'font-size': 18 }, '★');
-    closest.forEach(function (p, i) { var x = gx(Math.log(p.tvl_usd)), y = gy(Math.log(p.mcap_usd)); add(svg, 'line', { x1: x, y1: y, x2: x + 8, y2: y - 7 - i * 2, stroke: '#8a9a90' }); svg.appendChild(text(x + 10, y - 8 - i * 2, p.name.slice(0, 17), 'chart-label', 'start')); });
-    svg.appendChild(text(292, 181, 'log TVL', 'chart-label')); svg.appendChild(text(8, 82, 'log value', 'chart-label'));
-    return svg;
-  }
-  function oddsChart() {
-    var box = el('div', { class: 'odds-grid' }), pct = Math.max(0, Math.min(100, row.token_odds * 100));
-    var gauge = el('div', { class: 'odds-gauge', style: '--odds:' + pct + '%' }, el('b', { text: pct.toFixed(1) + '%' }), el('span', { text: 'conditional odds' }));
-    box.appendChild(gauge);
-    var terms = farm.odds_contributions || [];
-    box.appendChild(el('div', { class: 'odds-terms' }, terms.map(function (t, i) { return el('div', null, el('span', { text: t.term }), el('i', { style: 'width:' + Math.max(8, pct - i * 12) + '%' }), el('small', { text: t.value })); })));
-    var bins = Array(10).fill(0), token = all.filter(function (p) { return ['priced-peer', 'token-recorded'].indexOf(p.lane) >= 0; });
-    token.forEach(function (p) { var a = ageAt(p); if (a !== null) bins[Math.min(9, Math.floor(a * 2))]++; });
-    var max = Math.max.apply(null, bins.concat([1])), chart = el('div', { class: 'age-bars', title: 'Listing-age proxy for protocols with token records' }, bins.map(function (n, i) { return el('i', { title: (i / 2).toFixed(1) + '–' + ((i + 1) / 2).toFixed(1) + ' years: ' + n, style: 'height:' + Math.max(2, n / max * 32) + 'px' }); }));
-    box.appendChild(chart);
-    var cohort = all.filter(function (p) { var a = ageAt(p); return a !== null && p.tvl_usd > 0 && p.lane !== 'excluded' && Math.abs(Math.log(p.tvl_usd / Math.max(1, row.tvl_usd))) < .75 && Math.abs(a - (age || 0)) < 1.5; }).sort(function (a, b) { return dist(a) - dist(b); }).slice(0, 30);
-    var rate = cohort.length ? cohort.filter(function (p) { return p.lane === 'priced-peer' || p.lane === 'token-recorded'; }).length / cohort.length : 0;
-    box.appendChild(el('p', { class: 'tiny', text: 'Peers this size and age have a token record in ' + (rate * 100).toFixed(0) + '% of the snapshot (' + cohort.length + ' matched protocols).' }));
-    box.appendChild(el('p', { class: 'tiny', text: 'No token-launch dates are in the snapshot; listing age is a timing proxy. Bars summarize the row-level terms supplied with this estimate.' }));
-    return box;
-  }
+    const n = chart(560, 188, 'Log TVL / mcap: peers, fitted curve, miss band and target');
+    const xs = peers.map(p => log(p.tvl_usd)).concat(log(r.tvl_usd));
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), x = v => 42 + (v - x0) / (x1 - x0 || 1) * 500;
+    const pred = v => coef.a + coef.b * v + (coef.categoryEffects[r.category] || 0) + (coef.growth || 0) * (r.change_7d || 0);
+    const miss = log(fit.typicalMiss.loo.fitted), ys = peers.map(p => log(p.mcap_usd));
+    ys.push(pred(x0) - miss, pred(x1) + miss);
+    const y0 = Math.min(...ys), y1 = Math.max(...ys), y = v => 154 - (v - y0) / (y1 - y0 || 1) * 130;
+    line(n, 42, 154, 542, 154); line(n, 42, 20, 42, 154);
+    const point = (v, offset) => `${x(v)},${y(pred(v) + offset)}`;
+    add(n, 'polygon', {points: [point(x0, -miss), point(x1, -miss), point(x1, miss), point(x0, miss)].join(' '), fill: '#b8dfcf', opacity: .42});
+    add(n, 'polyline', {points: [point(x0, 0), point(x1, 0)].join(' '), fill: 'none', stroke: '#167a58', 'stroke-width': 2});
+    peers.forEach(p => add(n, 'circle', {cx: x(log(p.tvl_usd)), cy: y(log(p.mcap_usd)), r: 2.6, fill: '#899d91', opacity: .7}));
+    near(peers, 5).forEach((p, i) => {
+      const xx = x(log(p.tvl_usd)), yy = y(log(p.mcap_usd));
+      label(n, xx + 10, yy - 8 - i * 2, p.name.slice(0, 17), 'start');
+   });
+    add(n, 'text', {x: x(log(r.tvl_usd)), y: y(pred(log(r.tvl_usd))) + 5, style: 'fill:#bb5d40;font-size:18px'}, '★');
+    label(n, 292, 181, 'log TVL'); label(n, 8, 82, 'log value');
+    return box('', n, para(`${peers.length} fitting peers · category curve · miss ×${fit.typicalMiss.loo.fitted.toFixed(2)}. Band is not a confidence interval.`));
+ }
+  const matched = all.filter(p => {
+    const a = ageAt(p);
+    return a !== null && p.lane !== 'excluded' && Math.abs(log(p.tvl_usd / r.tvl_usd)) < .75 && Math.abs(a - (age || 0)) < 1.5;
+ });
+  const matchedRate = matched.length ? matched.filter(token).length / matched.length : 0;
+  function odds() {
+    const pct = r.token_odds * 100, bins = Array(10).fill(0);
+    all.filter(token).forEach(p => {const a = ageAt(p); if (a !== null) bins[Math.min(9, Math.floor(a * 2))]++;});
+    const max = Math.max(...bins, 1);
+    const bars = bins.map((count, i) => el('i', {title: `${i === 9 ? '≥4.5' : i / 2 + '–' + (i + 1) / 2} listing-age years: ${count}`, style: `height:${Math.max(2, count / max * 24)}px`}));
+    const gauge = el('div', {class: 'odds-gauge', style: '--odds:' + pct + '%'}, txt('b', pct.toFixed(1) + '%'), txt('span', 'conditional odds'));
+    return box('odds-grid', gauge,
+      box('odds-terms', f.odds_contributions.map(t => box('', txt('b', t.term), txt('small', t.value)))),
+      box('age-bars', bars), para(`${(matchedRate * 100).toFixed(0)}% of ${matched.length} size/age peers have token records.`),
+      para('Bars: listing age of token-recorded peers; launch dates unavailable.'));
+ }
   function tornado() {
-    var factors = (row.value_bridge || []).filter(function (x) { return x.factor !== undefined && Number(x.factor) > 0; }).map(function (x) { return { name: x.step, value: Number(x.factor) }; });
-    factors.push({ name: 'Token odds', value: Math.max(.001, row.token_odds) });
-    factors.sort(function (a, b) { return Math.abs(Math.log(b.value)) - Math.abs(Math.log(a.value)); });
-    var max = Math.max.apply(null, factors.map(function (x) { return Math.abs(Math.log(x.value)); }).concat([1]));
-    return el('div', { class: 'tornado' }, factors.map(function (x) { var pos = x.value >= 1, w = Math.abs(Math.log(x.value)) / max * 48; return el('div', { class: 't-row' }, el('span', { text: x.name }), el('i', { class: pos ? 'up' : 'down', style: 'left:' + (pos ? 50 : 50 - w) + '%;width:' + w + '%' }), el('b', { text: '×' + x.value.toPrecision(2) })); }), el('p', { class: 'tiny', text: 'The fitted model does not publish coefficient standard errors. Bars show the row-specific factor contributions, not ±1 s.e. estimates.' }));
-  }
+    const terms = r.value_bridge.filter(b => b.factor !== undefined && b.factor > 0).map(b => ({name: b.step, value: b.factor}));
+    terms.sort((a, b) => Math.abs(log(b.value)) - Math.abs(log(a.value)));
+    const max = Math.max(...terms.map(t => Math.abs(log(t.value))), 1);
+    return box('tornado', terms.map(t => {
+      const up = t.value >= 1, width = Math.abs(log(t.value)) / max * 48;
+      return box('t-row', txt('span', t.name), el('i', {class: up ? 'up' : 'down', style: `left:${up ? 50 : 50 - width}%;width:${width}%`}), txt('b', '×' + t.value.toPrecision(2)));
+   }), para('Factor contributions, not ±1 s.e. sensitivity: coefficient standard errors unavailable.'));
+ }
   function costs() {
-    var c = farm.costs || {}, parts = [['Expected drop', farm.expected_drop_usd, 'fitted'], ['Gas round trip', (c.gas_in_usd || 0) + (c.gas_out_usd || 0), 'assumption'], ['Bridge', c.bridge_usd || 0, 'assumption'], ['Slippage', c.slippage_usd || 0, 'assumption'], ['T-bill opportunity', farm.opportunity_usd, 'assumption'], ['Risk haircut', farm.risk_haircut_usd, 'assumption'], ['Net', farm.net_usd, 'result']];
-    return el('div', { class: 'cost-flow' }, parts.map(function (p, i) { return el('div', { class: i === parts.length - 1 ? 'cost-total' : '' }, el('span', { text: p[0] }), el('b', { class: 'num ' + (i === parts.length - 1 ? '' : i ? 'neg' : 'pos'), text: (i && i < 6 ? '−' : '') + fmt(p[1]) }), el('small', { text: p[2] })); }));
-  }
+    const c = f.costs, parts = [['Drop', f.expected_drop_usd], ['Gas', -c.gas_in_usd - c.gas_out_usd], ['Bridge', -c.bridge_usd], ['Slip', -c.slippage_usd], ['T-bill', -f.opportunity_usd], ['Risk', -f.risk_haircut_usd], ['Net', f.net_usd]];
+    let total = 0;
+    const bars = parts.map(([name, value], i) => {
+      const start = i === 6 ? 0 : total;
+      total = i === 6 ? value : total + value;
+      return {name, value, start, end: total};
+   });
+    return waterfall(bars, false, 470, 'Drop: fit + assumed share. Fees, T-bill, risk: assumptions.');
+ }
   function heatmap() {
-    var caps = [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 500000], drops = [0, 3, 5, 7, 10, 15, 25, 50, 100], active = ui.scenario(), cells = [];
-    drops.forEach(function (d) { caps.forEach(function (c) { var f = ui.preview(row, c, d), hot = f.net_usd > 0, same = Math.abs(c - active.capital_usd) < Math.max(1, c * .08) && Math.abs(d - active.drop_share) < 1; cells.push({ c: c, d: d, f: f, hot: hot, here: same }); }); });
-    var body = el('div', { class: 'heat-wrap' }), grid = el('div', { class: 'heat-grid', style: '--cols:' + caps.length });
-    grid.appendChild(el('span', { text: 'Drop share ↓ / Capital →', class: 'heat-label' }));
-    caps.forEach(function (c) { grid.appendChild(el('b', { class: 'heat-head', text: fmt(c) })); });
-    drops.forEach(function (d) { grid.appendChild(el('b', { class: 'heat-head', text: d + '%' })); caps.forEach(function (c) {
-      var cell = cells.find(function (x) { return x.c === c && x.d === d; }), before = cells.find(function (x) { return x.c === c && x.d === d - 2; }), edge = before && before.hot !== cell.hot;
-      var intensity = Math.min(1, Math.abs(cell.f.net_usd) / Math.max(1, row.tvl_usd * .001)), red = cell.hot ? 232 - intensity * 58 : 226 - intensity * 35, green = cell.hot ? 244 - intensity * 35 : 205 - intensity * 75;
-      grid.appendChild(el('button', { type: 'button', class: 'heat-cell' + (cell.here ? ' here' : '') + (edge ? ' contour' : ''), style: 'background:rgb(' + red + ',' + green + ',' + (cell.hot ? 226 : 198) + ')', title: 'Capital ' + fmt(c) + ' · ' + d + '% drop · ' + fmt(cell.f.net_usd) + ' net · ' + cell.f.verdict, 'aria-label': 'Set capital ' + fmt(c) + ' and drop share ' + d + ' percent', text: cell.here ? '●' : edge ? '◇' : '', onclick: function () { ui.setScenario(c, d); } }));
-    }); });
-    body.appendChild(grid); body.appendChild(el('p', { class: 'tiny', text: '● active scenario · ◇ break-even contour across tested capital cells. Select a cell to recompute the board.' }));
-    return body;
-  }
+    const active = ui.scenario();
+    const caps = [...new Set([500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 500000, active.capital_usd])].sort((a, b) => a - b);
+    const drops = [...new Set([0, 3, 5, 7, 10, 15, 25, 50, 100, active.drop_share])].sort((a, b) => a - b);
+    const cells = drops.map(d => caps.map(c => ui.preview(r, c, d)));
+    const grid = el('div', {class: 'heat-grid', style: '--cols:' + caps.length}, txt('span', 'Drop ↓ / Capital →', 'heat-label'), caps.map(c => txt('b', fmt(c), 'heat-head')));
+    drops.forEach((d, j) => {
+      grid.appendChild(txt('b', d + '%', 'heat-head'));
+      caps.forEach((c, i) => {
+        const f = cells[j][i], hot = f.net_usd > 0, here = c === active.capital_usd && d === active.drop_share;
+        const edge = (j > 0 && (cells[j - 1][i].net_usd > 0) !== hot) || (i > 0 && (cells[j][i - 1].net_usd > 0) !== hot);
+        grid.appendChild(el('button', {
+          type: 'button', class: 'heat-cell ' + (hot ? 'positive' : 'negative') + (here ? ' here' : '') + (edge ? ' contour' : ''),
+          'data-capital': c, 'data-drop': d, title: `${fmt(c)} capital · ${d}% drop · ${fmt(f.net_usd)} net · ${f.verdict}`,
+          'aria-label': `Set capital ${fmt(c)} and drop share ${d} percent`, text: here ? '●' : edge ? '◇' : '', onclick: () => ui.setScenario(c, d)
+       }));
+     });
+   });
+    const be = f.break_even_drop_share_found ? `Break-even drop ${(f.break_even_drop_share * 100).toFixed(1)}% at ${fmt(active.capital_usd)}.` : 'No break-even drop up to 100% at this capital.';
+    return box('heat-wrap', grid, para('● you are here · ◇ net break-even contour · click to recompute. ' + be));
+ }
   function plan() {
-    var steps = row.farm_plan || [], horizon = Math.max(1, Number(farm.scenario && farm.scenario.horizon_weeks) || 12), key = 'radar-plan-' + row.slug, list = el('div', { class: 'gantt' });
-    steps.forEach(function (p, i) {
-      var done = false; try { done = localStorage.getItem(key + '-' + i) === '1'; } catch (_) {}
-      var cb = el('input', { type: 'checkbox', checked: done ? 'checked' : null, 'aria-label': 'Complete ' + p.action });
-      cb.addEventListener('change', function () { try { localStorage.setItem(key + '-' + i, cb.checked ? '1' : '0'); } catch (_) {} });
-      var x = Math.min(94, Number(p.week) / horizon * 100);
-      list.appendChild(el('div', { class: 'g-row' }, cb, el('span', { class: 'week', text: 'W' + p.week }), el('div', { class: 'g-track' }, el('i', { style: 'left:' + x + '%' })), el('div', { class: 'g-copy' }, el('b', { text: p.action }), el('small', { text: fmt(p.cost_usd) + ' · ' + p.minutes + ' min · Safety gate: ' + p.gate })), el('p', { class: 'tiny g-why', text: p.why })));
-    });
-    var status = el('span', { class: 'tiny', 'aria-live': 'polite' });
-    var exportButton = el('button', { class: 'text-button', text: 'Export .ics', onclick: function () { var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Token Radar//Plan//EN']; steps.forEach(function (p, i) { var day = new Date(Date.parse((data.as_of || '2026-11-14') + 'T00:00:00Z') + p.week * 604800000).toISOString().slice(0, 10).replace(/-/g, ''); lines.push('BEGIN:VEVENT', 'UID:' + row.slug + '-' + i + '@token-radar', 'DTSTART;VALUE=DATE:' + day, 'SUMMARY:' + p.action.replace(/[,;\\]/g, ' '), 'DESCRIPTION:' + p.why.replace(/[,;\\]/g, ' '), 'END:VEVENT'); }); lines.push('END:VCALENDAR'); var a = document.createElement('a'), url = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar' })); a.href = url; a.download = row.slug + '-plan.ics'; a.click(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); status.textContent = 'Calendar exported.'; } });
-    var copy = el('button', { class: 'text-button', text: 'Copy as checklist', onclick: function () { var value = steps.map(function (p, i) { return '- [ ] W' + p.week + ' ' + p.action + ' — ' + p.why + ' ($' + p.cost_usd + ', ' + p.minutes + ' min; gate: ' + p.gate + ')'; }).join('\n'); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(function () { status.textContent = 'Checklist copied.'; }, function () { status.textContent = value; }); else status.textContent = value; } });
-    return el('div', null, list, el('div', { class: 'plan-actions' }, exportButton, copy, status));
-  }
-  function risk() {
-    var flags = row.risk_flags || [], list = flags.map(function (f) { return el('div', { class: 'risk-flag' }, el('b', { text: '◇' }), el('span', { text: f.replace(/_/g, ' ') }), el('i', { text: 'Observed' })); });
-    [['Parent token link', 'Unavailable in snapshot fields'], ['Historical TVL volatility', 'Unavailable from this single snapshot']].forEach(function (x) { list.push(el('div', { class: 'risk-flag muted-flag' }, el('b', { text: '◇' }), el('span', { text: x[0] }), el('i', { text: x[1] }))); });
-    return el('div', { class: 'risk-list' }, list);
-  }
-  function peerCards() {
-    var max = peers.reduce(function (m, p) { return Math.max(m, p.mcap_usd || 0); }, 1);
-    return el('div', { class: 'peer-list' }, peers.map(function (p) { var ratio = p.mcap_usd / p.tvl_usd; return el('div', { class: 'peer-row' }, el('b', { text: p.name }), el('span', { text: (p.category || 'Unknown') + ' · TVL ' + fmt(p.tvl_usd) + ' · mcap ' + fmt(p.mcap_usd) + ' · ' + ratio.toFixed(2) + '×' }), el('i', { style: 'width:' + (p.mcap_usd / max * 100) + '%' })); }));
-  }
-  function similarCards() { return el('div', { class: 'similar-list' }, neighbors.map(function (p) { var match = rows.find(function (x) { return x.slug === p.slug; }); return el('button', { type: 'button', class: 'similar-card', onclick: function () { if (match) ui.open(p.slug); } }, el('b', { text: p.name }), el('span', { text: (p.category || 'Unknown') + ' · ' + fmt(p.tvl_usd) + ' · ' + (ageAt(p) === null ? 'age n/a' : ageAt(p).toFixed(1) + 'y') })); })); }
-  function fingerprint(value) { var h = 2166136261; value.split('').forEach(function (c) { h = Math.imul(h ^ c.charCodeAt(0), 16777619); }); return ('00000000' + (h >>> 0).toString(16)).slice(-8); }
-  var raw = { slug: protocol.slug, name: protocol.name, category: protocol.category, chains: protocol.chains, tvl_usd: protocol.tvl_usd, change_7d: protocol.change_7d, mcap_usd: protocol.mcap_usd, listed_at: protocol.listed_at, gecko_id: protocol.gecko_id, symbol: protocol.symbol };
-  var prev = rows[row.rank - 2], next = rows[row.rank];
-  var nav = el('div', { class: 'detail-nav' }, el('button', { class: 'text-button', text: '← ' + (prev ? prev.name : 'Top'), onclick: function () { if (prev) ui.open(prev.slug); } }), el('button', { class: 'close', type: 'button', text: 'Close', onclick: ui.close }), el('button', { class: 'text-button', text: (next ? next.name : 'End') + ' →', onclick: function () { if (next) ui.open(next.slug); } }));
-  var head = el('header', { class: 'detail-head' }, el('div', null, el('p', { class: 'eyebrow', text: 'RANK ' + row.rank + ' / ' + rows.length + ' · ' + row.tier }), el('h2', { id: 'detail-title', text: row.name }), el('p', { class: 'sub', text: (row.category || 'Unknown') + ' · ' + (row.chains || []).join(', ') + ' · Rank range ' + (row.rank_range || []).join('–') + ' across 200 refits' }), histogram()), nav);
-  var facts = el('p', { class: 'detail-facts', text: 'TVL ' + fmt(row.tvl_usd) + ' · 7d ' + (row.change_7d === null ? 'n/a' : row.change_7d.toFixed(1) + '%') + ' · listed ' + (protocol.listed_at || 'date unavailable') + ' · no token for ' + (age === null ? 'unknown' : age.toFixed(1) + ' years (listing-age proxy)') });
-  var value = sec('D2 · IMPLIED VALUE', el('div', { class: 'value-focus' }, el('b', { text: fmt(row.implied_value_usd) }), fan(), el('p', { text: 'TVL × multiple × odds · P10 ' + fmt(range.p10) + ' · P25 ' + fmt(range.p25) + ' · P75 ' + fmt(range.p75) + ' · P90 ' + fmt(range.p90) })), 'half');
-  var bridge = sec('D3 · VALUE BRIDGE', bridgeChart(), 'half');
-  var curve = sec('D4 · SIZE CURVE', el('div', null, scatter(), el('p', { class: 'tiny', text: fitting.length + ' fitting priced peers · log TVL / log mcap · shaded band uses typical held-out miss ×' + Number((data.value_diagnostics.typicalMiss || {}).loo.fitted || 0).toFixed(2) + '.' })), 'half');
-  var launch = sec('D5 · LAUNCH ODDS', oddsChart(), 'half');
-  var sensitivity = sec('D6 · WHAT MOVES THIS NUMBER', tornado());
-  var verdict = sec('D7 · FARM VERDICT · ACTIVE SCENARIO', el('div', { class: 'verdict-box' }, el('span', { class: 'verdict ' + (farm.verdict || '').toLowerCase(), text: farm.verdict || 'Unrated' }), el('b', { text: fmt(farm.net_usd) + ' net · ' + fmt(farm.net_per_hour) + '/h' }), el('p', { text: farm.verdict === 'WAIT' ? 'Pause: the snapshot 7-day TVL move crosses the shared exit rule.' : farm.verdict === 'SKIP' ? 'Expected reward does not cover modeled costs and opportunity cost.' : farm.verdict === 'FARM' ? 'The evaluated scenario clears the shared model threshold after estimated costs.' : 'Net is positive, but below the shared hourly value-of-time threshold.' })), 'half');
-  var cost = sec('D8 · COST WATERFALL', costs(), 'half');
-  var heat = sec('D9 · CAPITAL × DROP SHARE', heatmap());
-  var gantt = sec('D10 · FARM PLAN · ' + (row.farm_plan || []).length + ' STEPS / ' + ((farm.scenario || {}).horizon_weeks || 12) + ' WEEKS', plan());
-  var flags = sec('D11 · EXIT RULES & RISK FLAGS', risk(), 'half');
-  var nearest = sec('D12 · NEAREST PRICED PEERS', el('div', null, peerCards(), el('p', { class: 'tiny' , text: 'Held-out peer residuals are not emitted by the shared fit; no residual is inferred here.' })), 'half');
-  var similar = sec('D13 · SIMILAR PRE-TOKEN PROTOCOLS', similarCards(), 'half');
-  var provenance = sec('D14 · RAW DATA & PROVENANCE', el('div', { class: 'raw-data' }, el('p', { text: 'Source: ' + data.source + ' · as of ' + data.as_of + ' · model ' + data.model_version }), el('p', { text: 'Row fingerprint · FNV-1a 32-bit: ' + fingerprint(JSON.stringify(raw)) }), el('pre', { text: JSON.stringify(raw, null, 2) })), 'half');
-  var counter = sec('WHY IT MIGHT NEVER LAUNCH', el('div', { class: 'counter-case' }, el('b', { text: (Number((data.odds_diagnostics || {}).event_rate || 0) * 100).toFixed(1) + '% snapshot cohort event rate' }), el('span', { text: ' is the overall recorded-token base rate; size/age matched snapshot share: ' + (Number((function () { var c = all.filter(function (p) { var a = ageAt(p); return a !== null && p.lane !== 'excluded' && Math.abs(Math.log(p.tvl_usd / Math.max(1, row.tvl_usd))) < .75 && Math.abs(a - (age || 0)) < 1.5; }); return c.length ? c.filter(function (p) { return p.lane === 'priced-peer' || p.lane === 'token-recorded'; }).length / c.length : 0; }()) * 100).toFixed(0) + '%.' }), el('p', { text: (function () { var old = rows.filter(function (p) { return p.no_token_age_years >= 3; }).sort(function (a, b) { return b.tvl_usd - a.tvl_usd; })[0]; return old ? old.name + ' has remained without a token for ' + old.no_token_age_years.toFixed(1) + ' listing-age years at ' + fmt(old.tvl_usd) + ' TVL.' : 'No long-listed comparison is available.'; }() }), el('b', { class: 'honest-line', text: 'This page never says a token will launch.' })), 'half');
-  return el('aside', { class: 'detail-view', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'detail-title', 'data-slug': row.slug }, head, facts, value, bridge, curve, launch, sensitivity, verdict, cost, heat, gantt, flags, nearest, similar, provenance, counter);
+    const steps = r.farm_plan, horizon = f.scenario.horizon_weeks, key = 'radar-plan-' + r.slug;
+    const list = box('gantt', steps.map((p, i) => {
+      let done = false;
+      try {done = localStorage.getItem(key + '-' + i) === '1';} catch (_) {}
+      const cb = el('input', {type: 'checkbox', checked: done ? 'checked' : null, 'aria-label': 'Complete ' + p.action});
+      cb.addEventListener('change', () => {try {localStorage.setItem(key + '-' + i, cb.checked ? '1' : '0');} catch (_) {}});
+      return box('g-row', cb, txt('span', 'W' + p.week, 'week'), box('g-track', el('i', {style: `left:${Math.min(94, p.week / horizon * 100)}%`})),
+        box('g-copy', txt('b', p.action), txt('small', `${fmt(p.cost_usd)} · ${p.minutes} min · Safety gate: ${p.gate}`)), txt('p', p.why, 'tiny g-why'));
+   }));
+    const status = el('span', {class: 'tiny', 'aria-live': 'polite'});
+    const button = (text, onclick) => el('button', {class: 'text-button', text, onclick});
+    const exportButton = button('Export .ics', () => {
+      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Token Radar//Plan//EN'];
+      steps.forEach((p, i) => {
+        const day = new Date(Date.parse(data.as_of + 'T00:00:00Z') + p.week * 604800000).toISOString().slice(0, 10).replace(/-/g, '');
+        lines.push('BEGIN:VEVENT', `UID:${r.slug}-${i}@token-radar`, 'DTSTART;VALUE=DATE:' + day, 'SUMMARY:' + p.action.replace(/[,;\\]/g, ' '), 'DESCRIPTION:' + p.why.replace(/[,;\\]/g, ' '), 'END:VEVENT');
+     });
+      lines.push('END:VCALENDAR');
+      const a = document.createElement('a'), url = URL.createObjectURL(new Blob([lines.join('\r\n')], {type: 'text/calendar'}));
+      a.href = url; a.download = r.slug + '-plan.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Calendar exported.';
+   });
+    const copy = button('Copy as checklist', () => {
+      const value = steps.map(p => `- [ ] W${p.week} ${p.action} — ${p.why} ($${p.cost_usd}, ${p.minutes} min; gate: ${p.gate})`).join('\n');
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(value).then(() => status.textContent = 'Checklist copied.', () => status.textContent = value);
+      else status.textContent = value;
+   });
+    return box('', list, box('plan-actions', exportButton, copy, status));
+ }
+  const flags = r.risk_flags.map(flag => box('risk-flag', txt('b', '◇'), txt('span', flag.replace(/_/g, ' ')), txt('i', 'Observed')));
+  ['Parent token link', 'Historical TVL volatility'].forEach(name => flags.push(box('risk-flag muted-flag', txt('b', '◇'), txt('span', name), txt('i', 'Unavailable in snapshot'))));
+  const closest = near(peers, 8), maxCap = Math.max(...closest.map(p => p.mcap_usd));
+  const peerCards = box('peer-list', closest.map(p => box('peer-row', txt('b', p.name), txt('span', `${p.category} · TVL ${fmt(p.tvl_usd)} · mcap ${fmt(p.mcap_usd)} · ${(p.mcap_usd / p.tvl_usd).toFixed(2)}×`), el('i', {style: `width:${p.mcap_usd / maxCap * 100}%`}))), para('Held-out residuals are not emitted by the shared fit.'));
+  const similar = near(all.filter(p => /^(watchlist|early|off-list)$/.test(p.lane) && p.slug !== r.slug), 5);
+  const similarCards = box('similar-list', similar.map(p => el('button', {type: 'button', class: 'similar-card', onclick: () => ui.open(p.slug)}, txt('b', p.name), txt('span', `${p.category} · ${fmt(p.tvl_usd)} · ${ageAt(p) === null ? 'age n/a' : ageAt(p).toFixed(1) + 'y'}`))));
+  const {lane: _lane, reason: _reason, ...raw} = p;
+  let hash = 2166136261;
+  for (const c of JSON.stringify(raw)) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
+  const provenance = box('raw-data', para(`Source: ${data.source} · as of ${data.as_of} · model ${data.model_version}`), para('Row fingerprint · FNV-1a 32-bit: ' + (hash >>> 0).toString(16).padStart(8, '0')), txt('pre', JSON.stringify(raw, null, 2)));
+  const prev = rows[r.rank - 2], next = rows[r.rank];
+  const navButton = (target, text) => el('button', {class: 'text-button', text, onclick: () => {if (target) ui.open(target.slug);}});
+  const nav = box('detail-nav', navButton(prev, '← ' + (prev?.name || 'Top')), el('button', {class: 'close', type: 'button', text: 'Close', onclick: ui.close}), navButton(next, (next?.name || 'End') + ' →'));
+  const head = el('header', {class: 'detail-head'}, box('', txt('p', `RANK ${r.rank} / ${rows.length} · ${r.tier}`, 'eyebrow'), el('h2', {id: 'detail-title', text: r.name}), txt('p', `${r.category} · ${r.chains.join(', ')} · Rank range ${r.rank_range.join('–')} across ${data.bootstrap.replicates} refits`, 'sub'), histogram), nav);
+  const facts = txt('p', `TVL ${fmt(r.tvl_usd)} · 7d ${r.change_7d === null ? 'n/a' : r.change_7d.toFixed(1) + '%'} · listed ${p.listed_at || 'date unavailable'} · no token for ${age === null ? 'unknown' : age.toFixed(1) + ' years (listing-age proxy)'}. No launch dates; bands and ranks are snapshot-conditional.`, 'detail-facts');
+  const value = box('value-focus', txt('b', fmt(r.implied_value_usd)), fan(), para(`TVL × multiple × odds · P25 ${fmt(range.p25)} · P75 ${fmt(range.p75)}`));
+  const reason = f.verdict === 'WAIT' ? 'Pause: 7-day TVL crosses the shared exit rule.' : f.verdict === 'SKIP' ? 'Reward does not cover costs and opportunity cost.' : f.verdict === 'FARM' ? 'Clears the shared threshold after estimated costs.' : 'Positive net, below hourly value-of-time threshold.';
+  const verdict = box('verdict-box', txt('span', f.verdict, 'verdict ' + f.verdict.toLowerCase()), txt('b', `${fmt(f.net_usd)} net · ${fmt(f.net_per_hour)}/h`), para(reason), para(`${fmt(f.scenario.capital_usd)} capital · ${f.scenario.horizon_weeks} weeks · ${(f.scenario.drop_share * 100).toFixed(1)}% drop`));
+  const baseRate = txt('b', (data.odds_diagnostics.event_rate * 100).toFixed(1) + '% snapshot cohort event rate');
+  const matchedShare = txt('span', ' is the overall recorded-token base rate; size/age matched snapshot share: ' + (matchedRate * 100).toFixed(0) + '%.');
+  const old = rows.filter(p => p.no_token_age_years >= 3).sort((a, b) => b.tvl_usd - a.tvl_usd)[0];
+  const example = txt('p', old ? `${old.name} has remained without a token for ${old.no_token_age_years.toFixed(1)} listing-age years at ${fmt(old.tvl_usd)} TVL.` : 'No long-listed comparison is available.');
+  const honest = txt('b', 'This page never says a token will launch.', 'honest-line');
+  const counterBody = box('counter-case', baseRate, matchedShare, example, honest);
+  const counter = sec('WHY IT MIGHT NEVER LAUNCH', counterBody, 'counter');
+  const sections = [
+    ['IMPLIED VALUE', value, 'value'], ['VALUE BRIDGE', bridge(), 'bridge'],
+    ['SIZE CURVE', scatter(), 'curve'], ['LAUNCH ODDS', odds(), 'launch'], ['WHAT MOVES THIS NUMBER', tornado(), 'sensitivity'],
+    ['FARM VERDICT · ACTIVE SCENARIO', verdict, 'verdict'], ['COST WATERFALL', costs(), 'cost'], ['CAPITAL × DROP SHARE', heatmap(), 'heat'],
+    [`FARM PLAN · ${r.farm_plan.length} STEPS / ${f.scenario.horizon_weeks} WEEKS`, plan(), 'gantt'],
+    ['EXIT RULES & RISK FLAGS', box('risk-list', flags), 'flags'], ['NEAREST PRICED PEERS', peerCards, 'nearest'],
+    ['SIMILAR PRE-TOKEN PROTOCOLS', similarCards, 'similar'], ['RAW DATA & PROVENANCE', provenance, 'provenance']
+  ];
+  return el('aside', {class: 'detail-view', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'detail-title', 'data-slug': r.slug}, head, facts,
+    sections.map(([title, body, cls], i) => sec(`D${i + 2} · ${title}`, body, cls)), counter);
 };
