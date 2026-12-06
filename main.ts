@@ -423,6 +423,10 @@ Object.assign(runtimeNames, {
   middle: 'md', iteration: 'it', trial: 'tr', waiting: 'wt', tvlUsd: 'tv',
 });
 let parameterIndex = 0;
+function renameBindings(source: string, names: Record<string, string>): string {
+  return source.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b[A-Za-z_$][\w$]*\b/g,
+    (token) => names[token] ?? token);
+}
 const farmSource = stripTypeScriptTypes(readFileSync(join(here, 'src/farm.ts'), 'utf8'), { mode: 'strip' })
   .replace(/^[ \t]*\n/gm, '')
   .replace(/\S[ \t]{2,}/g, (padding) => `${padding[0]} `)
@@ -432,7 +436,7 @@ const farmSource = stripTypeScriptTypes(readFileSync(join(here, 'src/farm.ts'), 
   .replace(/^const VALUE_OF_TIME_USD_PER_HOUR = [^;]+;/m, 'const VALUE_OF_TIME_USD_PER_HOUR = assumptions.value_of_time;')
   .replace(/^const RISK_BASE_RATE = [^;]+;/m, 'const RISK_BASE_RATE = assumptions.risk_base;')
   .replace(/\/\*\*[^]*?\*\//g, '')
-  .replace(new RegExp(`\\b(${Object.keys(runtimeNames).join('|')})\\b`, 'g'), (name) => runtimeNames[name]!)
+  .replace(/[^]*/, (source) => renameBindings(source, runtimeNames))
   // Names, basis labels and notes are immutable metadata already carried by every board row.
   .replace(/\{ name: '[^']+', value: ([^\n]*?), basis: '[^']+', note: '[^']+' \}/g,
     (_text, value) => { parameterIndex++; return value; })
@@ -458,7 +462,7 @@ const compactNames: Record<string, string> = {
 };
 writeFileSync(runtimePath, readFileSync(runtimePath, 'utf8')
   .replace(/const DEFAULT\s*=[^;]+;/, 'const DEFAULT=window.RADAR.rows[0].farm.scenario;')
-  .replace(new RegExp(`\\b(${Object.keys(compactNames).join('|')})\\b`, 'g'), n => compactNames[n]!)
+  .replace(/[^]*/, (source) => renameBindings(source, compactNames))
   .replace(/^[ \t]+/gm, '').replace(/[ \t]+$/gm, '')
   .replace(/\s*([(),;+*=<>?:{}])\s*/g, '$1')
   .replace(/return\{s,vd,/, 'return{scenario:s,verdict:vd,')
