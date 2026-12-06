@@ -1,10 +1,10 @@
 window.createProtocolDetail=function(e,t){"use strict"
 ;const{el:a,fmt:n,data:o,rows:s,svg:r,add:i}=t,l=o.universe,c=l.find(t=>t.slug===e.slug),d=e.farm,p=e.implied_range,u=e.no_token_age_years,h=o.value_diagnostics,g=h.coefficients,m=new Set(h.excludedPeers.map(e=>e.slug)),_=l.filter(e=>"priced-peer"===e.lane&&!m.has(e.slug)),v=Math.log,f=e=>/^(priced-peer|token-recorded)$/.test(e.lane),$=e=>e.listed_at?(Date.parse(o.as_of)-Date.parse(e.listed_at))/315576e5:null,b=t=>Math.abs(v(t.tvl_usd/e.tvl_usd))+(t.category===e.category?0:1.5)+(t.chains.some(t=>e.chains.includes(t))?0:.5),x=(e,t)=>e.slice().sort((e,t)=>b(e)-b(t)||e.slug.localeCompare(t.slug,"en")).slice(0,t),y=(e,t,n="")=>a(e,{
-text:t,c:n}),k=e=>y("p",e,"tiny"),E=(e,...t)=>a("div",{c:e},...t),w=(e,t,n)=>a("section",{c:"dsec d-"+n},y("h3",e),t),M=(e,t,a)=>r("svg",{
+t:t,c:n}),k=e=>y("p",e,"tiny"),E=(e,...t)=>a("div",{c:e},...t),w=(e,t,n)=>a("section",{c:"dsec d-"+n},y("h3",e),t),M=(e,t,a)=>r("svg",{
 v:`0 0 ${e} ${t}`,r:"img",a:a}),S=(e,t,a,n,o="middle")=>i(e,"text",{x:t,y:a,"text-anchor":o},n),A=(e,t,a,n,o,s)=>i(e,"rect",{x:t,y:a,width:n,height:o,
 fill:s,rx:2}),R=(e,t,a,n,o)=>i(e,"line",{x1:t,y1:a,x2:n,y2:o,s:"#a8bbb0"
 }),C=d.rank_histogram,T=Math.max(...C.map(e=>e.count),1),L=E("rh",C.map(e=>a("i",{l:`Rank ${e.rank}:${e.count} refits`,
-z:`h:${Math.max(2,e.count/T*28)}px`})));function F(e,t,a,o){
+z:`height:${Math.max(2,e.count/T*28)}px`})));function F(e,t,a,o){
 const s=M(a,156,o),r=e.flatMap(e=>[e.start,e.end]),i=Math.min(0,...r),l=Math.max(1,...r),c=a/e.length,d=e=>119-90*(t?Math.log1p(e)/Math.log1p(l):(e-i)/(l-i))
 ;return R(s,4,d(0),a-4,d(0)),e.forEach((t,a)=>{const o=a*c+12,r=Math.min(d(t.start),d(t.end));a&&R(s,o-c+30,d(e[a-1].end),o,d(e[a-1].end)),
 A(s,o,r,30,Math.max(2,Math.abs(d(t.start)-d(t.end))),a===e.length-1?"#43bce3":t.end>=t.start?"#39a77c":"#df7b6b"),
@@ -13,13 +13,13 @@ S(s,o+15,Math.max(11,r-4),n(t.value)),S(s,o+15,137,t.name)}),E("",s,k(o))}const 
 }),N=I.length?I.filter(f).length/I.length:0,P=e.risk_flags.map(e=>E("rf",y("b","◇"),y("span",e.replace(/_/g," ")),y("i","Observed")))
 ;["Parent token link","Historical TVL volatility"].forEach(e=>P.push(E("rf mf",y("b","◇"),y("span",e),y("i","Not in snapshot"))))
 ;const V=x(_,8),D=Math.max(...V.map(e=>e.mcap_usd)),z=E("peer-list",V.map(e=>E("pw",y("b",e.name),y("span",`${e.category} · TVL ${n(e.tvl_usd)} · mcap ${n(e.mcap_usd)} · ${(e.mcap_usd/e.tvl_usd).toFixed(2)}×`),a("i",{
-z:`w:${e.mcap_usd/D*100}%`
+z:`width:${e.mcap_usd/D*100}%`
 }))),k("Held-out predictions:see Evidence.")),O=x(l.filter(t=>/^(watchlist|early|off-list)$/.test(t.lane)&&t.slug!==e.slug),5),U=E("si",O.map(e=>a("button",{
 type:"button",c:"sc",o:()=>t.open(e.slug)
 },y("b",e.name),y("span",`${e.category} · ${n(e.tvl_usd)} · ${null===$(e)?"age n/a":$(e).toFixed(1)+"y"}`)))),{lane:H,reason:W,...j}=c
 ;let G=2166136261;for(const e of JSON.stringify(j))G=Math.imul(G^e.charCodeAt(0),16777619)
 ;const K=E("rd",k(`Source ${o.source} · ${o.as_of} · model ${o.model_version}`),k("Row FNV-1a:"+(G>>>0).toString(16).padStart(8,"0")),y("pre",JSON.stringify(j,null,2))),B=s[e.rank-2],J=s[e.rank],X=(e,n)=>a("button",{
-c:"tb",text:n,o:()=>{e&&t.open(e.slug)}}),Y=E("dn",X(B,"← "+(B?.name||"Top")),a("button",{c:"close",type:"button",t:"Close",o:t.close
+c:"tb",t:n,o:()=>{e&&t.open(e.slug)}}),Y=E("dn",X(B,"← "+(B?.name||"Top")),a("button",{c:"close",type:"button",t:"Close",o:t.close
 }),X(J,(J?.name||"End")+" →")),Z=a("header",{c:"dh"},E("",y("p",`RANK ${e.rank} / ${s.length} · ${e.tier}`,"eyebrow"),a("h2",{id:"detail-title",
 t:e.name
 }),y("p",`${e.category} · ${e.chains.join(",")} · Rank range ${e.rank_range.join("–")} across ${o.bootstrap.replicates} refits`,"sub"),L),Y),q=y("p",`TVL ${n(e.tvl_usd)} · 7d ${null===e.change_7d?"n/a":e.change_7d.toFixed(1)+"%"} · listed ${c.listed_at||"n/a"} · no token for ${null===u?"unknown":u.toFixed(1)+" years (listing-age proxy)"}. No launch dates; bands and ranks are snapshot-conditional.`,"df"),Q=E("vf",y("b",n(e.implied_value_usd)),function(){
@@ -36,15 +36,15 @@ const t=M(560,188,"Log TVL / mcap:peers,fit,miss band,target"),a=_.map(e=>v(e.tv
 R(t,42,20,42,154),i(t,"polygon",{points:[m(n,-l),m(o,-l),m(o,l),m(n,l)].join(" "),f:"#b8dfcf",opacity:.42}),i(t,"polyline",{
 points:[m(n,0),m(o,0)].join(" "),f:"none",s:"#167a58","stroke-width":2}),_.forEach(e=>i(t,"circle",{cx:s(v(e.tvl_usd)),cy:u(v(e.mcap_usd)),r:2.6,
 f:"#899d91",opacity:.7})),x(_,5).forEach((e,a)=>S(t,s(v(e.tvl_usd))+10,u(v(e.mcap_usd))-8-2*a,e.name.slice(0,17),"start")),i(t,"text",{
-x:s(v(e.tvl_usd)),y:u(r(v(e.tvl_usd)))+5,z:"f:#bb5d40;font-size:18px"},"★"),S(t,292,181,"log TVL"),S(t,8,82,"log value"),
+x:s(v(e.tvl_usd)),y:u(r(v(e.tvl_usd)))+5,z:"fill:#bb5d40;font-size:18px"},"★"),S(t,292,181,"log TVL"),S(t,8,82,"log value"),
 E("",t,k(`${_.length} peers · category fit · miss ×${h.typicalMiss.loo.fitted.toFixed(2)}. Not a confidence interval.`))
 }(),"curve"],["LAUNCH ODDS",function(){const t=100*e.token_odds,n=Array(10).fill(0);l.filter(f).forEach(e=>{const t=$(e)
 ;null!==t&&n[Math.min(9,Math.floor(2*t))]++});const o=Math.max(...n,1),s=n.map((e,t)=>a("i",{
-l:`${9===t?"≥4.5":t/2+"–"+(t+1)/2} listing-age years:${e}`,z:`h:${Math.max(2,e/o*24)}px`}));return E("odds-grid",a("div",{c:"og",z:"--odds:"+t+"%"
+l:`${9===t?"≥4.5":t/2+"–"+(t+1)/2} listing-age years:${e}`,z:`height:${Math.max(2,e/o*24)}px`}));return E("odds-grid",a("div",{c:"og",z:"--odds:"+t+"%"
 },y("b",t.toFixed(1)+"%"),y("span","conditional odds")),E("ots",d.odds_contributions.map(e=>E("",y("b",e.term),y("small",e.value)))),E("ab",s),k(`${(100*N).toFixed(0)}% of ${I.length} size/age peers:token recorded.`),k("Bars:token-peer listing ages; no launch dates."))
 }(),"launch"],["VALUE FACTORS",function(){const t=e.value_bridge.filter(e=>void 0!==e.factor&&e.factor>0).map(e=>({name:e.step,value:e.factor}))
 ;t.sort((e,t)=>Math.abs(v(t.value))-Math.abs(v(e.value)));const n=Math.max(...t.map(e=>Math.abs(v(e.value))),1);return E("tornado",t.map(e=>{
-const t=e.value>=1,o=Math.abs(v(e.value))/n*48;return E("t-row",y("span",e.name),a("i",{c:t?"up":"down",z:`left:${t?50:50-o}%;w:${o}%`
+const t=e.value>=1,o=Math.abs(v(e.value))/n*48;return E("t-row",y("span",e.name),a("i",{c:t?"up":"down",z:`left:${t?50:50-o}%;width:${o}%`
 }),y("b","×"+e.value.toPrecision(2)))}),k("Factors,not ±s.e. sensitivity; see Evidence for bootstrap s.e."))
 }(),"sensitivity"],["FARM VERDICT · SCENARIO",te,"verdict"],["COST WATERFALL",function(){
 const e=d.costs,t=[["Drop",d.expected_drop_usd],["Gas",-e.gas_in_usd-e.gas_out_usd],["Bridge",-e.bridge_usd],["Slip",-e.slippage_usd],["T-bill",-d.opportunity_usd],["Risk",-d.risk_haircut_usd],["Net",d.net_usd]]
@@ -59,12 +59,12 @@ o:()=>t.setScenario(r,e)}))})})
 ;const p=d.break_even_drop_share_found?`Break-even drop ${(100*d.break_even_drop_share).toFixed(1)}% at ${n(o.capital_usd)}.`:"No break-even up to 100% drop."
 ;return E("hw",c,k("● active · ◇ break-even · click to recompute. "+p))
 }(),"heat"],[`FARM PLAN · ${e.farm_plan.length} STEPS / ${d.scenario.horizon_weeks} WEEKS`,function(){
-const t=e.farm_plan,o=d.scenario.horizon_weeks,s="radar-plan-"+e.slug,r=E("gantt",t.map((e,t)=>{let r=!1;try{r="1"===localStorage.getItem(s+"-"+t)
+const t=window.farmPlan(e),o=d.scenario.horizon_weeks,s="radar-plan-"+e.slug,r=E("gantt",t.map((e,t)=>{let r=!1;try{r="1"===localStorage.getItem(s+"-"+t)
 }catch{}const i=a("input",{type:"checkbox",checked:r?"checked":null,a:"Complete "+e.action});return i.addEventListener("change",()=>{try{
 localStorage.setItem(s+"-"+t,i.checked?"1":"0")}catch{}}),E("g-row",i,y("span","W"+e.week,"week"),E("g-track",a("i",{
 z:`left:${Math.min(94,e.week/o*100)}%`
 })),E("g-copy",y("b",e.action),y("small",`${n(e.cost_usd)} · ${e.minutes} min · Gate:${e.gate}`)),y("p",e.why,"tiny g-why"))})),i=a("span",{c:"tiny",
-"aria-live":"polite"}),l=(e,t)=>a("button",{c:"tb",text:e,onclick:t}),c=l("Export .ics",()=>{window.exportPlan(e),i.textContent="Calendar exported."
+"aria-live":"polite"}),l=(e,t)=>a("button",{c:"tb",t:e,o:t}),c=l("Export .ics",()=>{window.exportPlan(e),i.textContent="Calendar exported."
 }),p=l("Copy checklist",()=>{const e=t.map(e=>`- [ ] W${e.week} ${e.action} — ${e.why} ($${e.cost_usd},${e.minutes} min; gate:${e.gate})`).join("\n")
 ;navigator.clipboard?.writeText?navigator.clipboard.writeText(e).then(()=>i.textContent="Checklist copied.",()=>i.textContent=e):i.textContent=e})
 ;return E("",r,E("pa",c,p,i))

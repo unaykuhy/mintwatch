@@ -1,5 +1,5 @@
 window.createEvidence=function(e,t){"use strict"
-;const{el:a,fmt:r,svg:n,add:o}=t,s=e.value_diagnostics,i=e.odds_diagnostics,d=e.evidence,l=e.rows,c=(e,t)=>a(e,{text:t
+;const{el:a,fmt:r,svg:n,add:o}=t,s=e.value_diagnostics,i=e.odds_diagnostics,d=e.evidence,l=e.rows,c=(e,t)=>a(e,{t:t
 }),m=(e,t,a,r,n,s="#8fa99b")=>o(e,"line",{x1:t,y1:a,x2:r,y2:n,stroke:s}),p=(e,t,a,r)=>o(e,"text",{x:t,y:a},r),h=(e,t,a)=>o(e,"circle",{cx:t,cy:a,r:3,
 f:"#14966b"}),f=(e=180)=>n("svg",{v:`0 0 540 ${e}`,r:"img"}),u=e=>(100*e).toFixed(2)+"%";function b(e){
 const t=[...new Set(e.flatMap(Object.keys))],r=a("table",{c:"exact",hidden:""

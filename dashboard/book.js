@@ -1,7 +1,7 @@
-window.createFarmBook=function(e,t){const{el:a,fmt:o,scenario:n,preview:r,go:i}=t,s=e.rows,l=(e,t)=>a(e,{text:t}),c=(e,t)=>a("button",{text:e,
-onclick:t}),p=Object.fromEntries(s[0].farm.parameters.map(e=>[e.name,e.value]));let u=s.map(e=>e.slug),d={capital:n().capital_usd,
+window.createFarmBook=function(e,t){const{el:a,fmt:o,scenario:n,base:b,go:i}=t,s=e.rows,l=(e,t)=>a(e,{t:t}),c=(e,t)=>a("button",{t:e,
+o:t}),p=Object.fromEntries(s[0].farm.parameters.map(e=>[e.name,e.value]));let u=s.map(e=>e.slug),d={capital:n().capital_usd,
 hours:n().hours_per_week,positions:4,protocol:25,chain:50,min:p.value_of_time_usd_per_hour}
-;const h=(e,t)=>e.reduce((e,a)=>e+t(a),0),m=e=>h(e.farm_plan.filter(e=>!e.week),e=>e.minutes/60),f=e=>h(e.farm_plan.filter(e=>e.week>0),e=>e.minutes/60)/p.scenario_horizon_weeks
+;const h=(e,t)=>e.reduce((e,a)=>e+t(a),0),m=e=>h(e.farm_plan.filter(e=>!e.week),e=>e.minutes/60),f=e=>h(e.farm_plan.filter(e=>e.week>0),e=>e.minutes/60)/n().horizon_weeks
 ;function _(){const e=n(),t=s.filter(e=>u.includes(e.slug)).sort((e,t)=>e.slug<t.slug?-1:1),a=[],o={},r=[],i=d.capital/100;let l=d.capital
 ;function c(t,a){const o=Object.fromEntries(t.farm.parameters.map(e=>[e.name,e.value]));return window.createFarmEngine({tbill_rate:e.tbill_rate/100,
 value_of_time:e.value_of_time,risk_base:e.risk_base/100})(t,t.no_token_age_years,{p_ever:t.token_odds,p_horizon:o.p_horizon,
@@ -14,15 +14,15 @@ hours_per_week:f(t)+(Math.max(m(t),p.setup_hours)-p.setup_hours)/e.horizon_weeks
 ;const{r:n,old:s,chain:p,d:u,f:_}=e;let k=s;if(!k){let e=0;for(;(r[e]||0)+m(n)>d.hours;)e++;r[e]=(r[e]||0)+m(n),k={r:n,capital:0,start:e},a.push(k)}
 k.capital+=u,k.f=_,o[p]=(o[p]||0)+u,l-=u}const _=d.capital-l,k=h(a,e=>e.f.net_usd),w=n().tbill_rate/100*e.horizon_weeks/p.weeks_per_year;return{
 a:a.sort((e,t)=>t.capital-e.capital||(e.r.slug<t.r.slug?-1:1)),left:l,deployed:_,net:k,tbill:d.capital*w,return:k+d.capital*w,hours:h(a,e=>e.f.hours),
-chains:o}}function k(e){const t=e.a.flatMap(e=>e.r.farm_plan.map(t=>({week:e.start+(t.week===p.scenario_horizon_weeks?n().horizon_weeks:t.week),
-t:e.r.name+": "+t.action.replaceAll("$"+Math.round(p.scenario_capital_usd),"$"+Math.round(e.capital)),description:t.why+" Gate: "+t.gate,
+chains:o}}function P(e,c=e.farm.scenario.capital_usd){return e.farm_plan.map(t=>({...t,week:Math.min(t.week,n().horizon_weeks),action:t.action.replace("At week "+b.horizon_weeks,"At week "+n().horizon_weeks).replaceAll("$"+Math.round(b.capital_usd),"$"+Math.round(c))}))}
+function k(e){const t=e.a.flatMap(e=>P(e.r,e.capital).map(t=>({week:e.start+t.week,t:e.r.name+": "+t.action,description:t.why+" Gate: "+t.gate,
 minutes:t.minutes,id:e.r.slug+"-"+t.step})));return t.length||t.push({week:0,t:"Review unallocated Farm Book capital",
 description:"No eligible positive-net position. Recheck labelled assumptions before allocating.",minutes:0,id:"review"}),t}function w(e,t,o){
 const n=a("a",{href:URL.createObjectURL(new Blob([t],{type:o})),download:e});n.click(),setTimeout(()=>URL.revokeObjectURL(n.href),1e3)}function g(t){
 const a=e=>e.replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/[,;]/g,"\\$&"),o=t=>new Date(Date.parse(e.as_of+"T00:00:00Z")+6048e5*t).toISOString().slice(0,10).replaceAll("-",""),n=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//MINTWATCH//Farm Book//EN","CALSCALE:GREGORIAN"]
 ;for(const e of k(t))n.push("BEGIN:VEVENT","UID:"+e.id+"@mintwatch","DTSTAMP:"+o(0)+"T000000Z","DTSTART;VALUE=DATE:"+o(e.week),"SUMMARY:"+a(e.t),"DESCRIPTION:"+a(e.description),"END:VEVENT")
 ;return n.push("END:VCALENDAR"),n.map(e=>{let t="",a=0;for(const o of e){let e=(new TextEncoder).encode(o).length;a+e>73&&(t+="\r\n ",a=1),t+=o,a+=e}
-return t}).join("\r\n")+"\r\n"}return window.exportPlan=e=>w(e.slug+"-plan.ics",g({a:[{r:e,capital:e.farm.scenario.capital_usd,start:0}]
+return t}).join("\r\n")+"\r\n"}return window.farmPlan=P,window.exportPlan=e=>w(e.slug+"-plan.ics",g({a:[{r:e,capital:e.farm.scenario.capital_usd,start:0}]
 }),"text/calendar"),{page:function(){const e=_(),t=a("section",{c:"mp book"
 },l("h2","Farm Book"),l("p","Expected values, not forecasts. Assumptions are labelled; change them above."));t.append(a("div",{c:"filters"
 },...Object.entries(d).map(([e,t])=>a("label",null,{capital:"Total capital ($)",hours:"Hours/week",positions:"Max positions",

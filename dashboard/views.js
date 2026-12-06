@@ -1,4 +1,4 @@
-window.createViews=function(e,t){const{el:r,fmt:a,state:i,render:n}=t,l=e.rows,o=(e,t)=>r(e,{text:t}),s=(e,t)=>r("button",{text:e,onclick:t
+window.createViews=function(e,t){const{el:r,fmt:a,state:i,render:n}=t,l=e.rows,o=(e,t)=>r(e,{t:t}),s=(e,t)=>r("button",{t:e,o:t
 }),c=e=>(e.sort((e,t)=>e-t),e.length?(e[e.length-1>>1]+e[e.length>>1])/2:0),u=(e,...t)=>r("div",{c:e
 },...t),d=[["TVL",e=>e.tvl_usd],["Odds",e=>e.token_odds],["Implied",e=>e.implied_value_usd],["Net/h",e=>e.farm.net_per_hour],["Setup hours",e=>e.farm_plan.filter(e=>!e.week).reduce((e,t)=>e+t.minutes/60,0)],["Age years",e=>e.no_token_age_years],["7d change %",e=>e.change_7d]]
 ;let m={},p=[];try{p=JSON.parse(localStorage.getItem("radar-views")||"[]",(e,t)=>"Infinity"===t?1/0:"-Infinity"===t?-1/0:t)}catch{}function h(){
@@ -28,7 +28,7 @@ const e=l.filter(e=>("all"===i.tier||e.tier===i.tier)&&("all"===i.verdict||e.far
 ;return m.Sort?e.sort((e,t)=>t.farm.net_per_hour-e.farm.net_per_hour||e.rank-t.rank):e},hist:function(e,t){
 const a=d[e][1],i=l.map(a),n=Math.min(...i),o=Math.max(...i),s=e=>{const t=Array(12).fill(0)
 ;return e.forEach(e=>t[Math.min(11,Math.floor((a(e)-n)/(o-n||1)*12))]++),t},c=s(l),m=s(t),p=Math.max(...c);return u("ghost",...c.map((e,t)=>r("i",{
-z:"h:"+e/p*22+"px",l:m[t]+" filtered / "+e+" all"},r("i",{z:"h:"+m[t]/(e||1)*100+"%"}))))},summary:function(e){
+z:"height:"+e/p*22+"px",l:m[t]+" filtered / "+e+" all"},r("i",{z:"height:"+m[t]/(e||1)*100+"%"}))))},summary:function(e){
 const n=t.radar(),l=new Set(e.map(e=>e.slug));n.className="mr",n.querySelectorAll(".blip").forEach(e=>{const t=l.has(e.dataset.slug)
 ;e.style.opacity=t?1:.15,e.dataset.active=t});const s=t=>e.reduce((e,r)=>e+t(r),0);return u("fo",u("",o("h2","Your filtered field"),r("p",{
 c:"explainer",

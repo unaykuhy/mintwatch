@@ -5,9 +5,9 @@ serious:[5e4,6],whale:[5e5,10]},c=new URLSearchParams(location.hash.split("?")[1
 WATCH:"#ce9b27",SKIP:"#cc6b5e",WAIT:"#5688b4"
 },v=["Lending","DEX","Yield / vaults","RWA","Restaking","Derivatives","Risk curators","CDP / stable","Infrastructure","Other"],b=["watchlist","early","off-list"],k=l.map(e=>{
 let t=Object.fromEntries(e.farm.parameters.map(e=>[e.name,e.value]));return{r:e,f:e.farm,o:{p_ever:e.token_odds,p_horizon:t.p_horizon,
-expected_weeks:t.weeks_to_launch},v:t.if_launch_value_usd}}),x=(e,t,r)=>a(e,{text:t,c:r
+expected_weeks:t.weeks_to_launch},v:t.if_launch_value_usd}}),x=(e,t,r)=>a(e,{t:t,c:r
 }),y=e=>e.farm.net_per_hour,w=e=>e.implied_value_usd,M=e=>e.token_odds,A=e=>e.tvl_usd,C=e=>e.farm.verdict,E=(e,...t)=>a("div",{c:e
-},...t),S=(e,t)=>a("button",{c:"tb",text:e,onclick:t
+},...t),S=(e,t)=>a("button",{c:"tb",t:e,o:t
 }),L=e=>document.querySelector(e),T=e=>document.querySelectorAll(e),R=e=>s.filter(t=>F(t,e)).length;function F(e,t){
 return"snapshot"===t||("recorded"===t?/priced-peer|token-recorded/.test(e.lane):e.lane===t)}function I(e,t,a){let r=k.find(t=>t.r.slug===e.slug),n={
 ...{...h,drop_share:h.drop_share/100,funding_chain:"Ethereum"},capital_usd:t,drop_share:a/100},o=window.createFarmEngine({tbill_rate:h.tbill_rate/100,
@@ -20,7 +20,7 @@ function(){let e=new URLSearchParams({...Object.fromEntries(new URLSearchParams(
 ;return e.appendChild(n),n}function H(e,t,a){e.tabIndex=0,e.role="button",e.ariaLabel=t,e.onclick=a,e.onkeydown=e=>{
 "Enter"!==e.key&&" "!==e.key||(e.preventDefault(),a())}}function j(e){T(".brushed").forEach(e=>e.classList.remove("brushed")),
 e&&T('[data-slug="'+CSS.escape(e)+'"]').forEach(e=>e.classList.add("brushed"))}function q(){j(null),m&&(m.hidden=!0)}function B(){let e=a("select",{
-id:"radius-metric",a:"Radius metric"},["Implied value","Token odds","Net per hour"].map((e,t)=>a("option",{value:["value","odds","net"][t],text:e})))
+id:"radius-metric",a:"Radius metric"},["Implied value","Token odds","Net per hour"].map((e,t)=>a("option",{value:["value","odds","net"][t],t:e})))
 ;e.value=$,e.onchange=()=>{$=e.value,o()};let t=a("section",{c:"rp",a:"Protocol radar"},E("vh",x("h2","Pre-token field"),e)),s=O("svg",{
 v:"0 0 640 640",c:"radar",r:"group",a:"Select protocol dot"}),i=2*Math.PI/v.length,c=290,d=(e,t)=>[320+e*Math.cos(t),320+e*Math.sin(t)]
 ;v.forEach((e,t)=>{let a=-Math.PI/2+t*i,r=a+i,n=(a+r)/2,[o,l]=d(308,n);W(s,"path",{c:"sector",

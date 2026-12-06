@@ -1,17 +1,17 @@
-window.attrKey=k=>({"c":"class","t":"text","o":"onclick","a":"aria-label","z":"style","l":"title","g":"onchange","i":"oninput","b":"tabindex","p":"aria-pressed","u":"aria-hidden","r":"role","v":"viewBox","f":"fill","w":"width","h":"height","s":"stroke"})[k]||k;
+window.attrKey=k=>({c:"class",t:"text",o:"onclick",a:"aria-label",z:"style",l:"title",g:"onchange",i:"oninput",b:"tabindex",p:"aria-pressed",u:"aria-hidden",r:"role",v:"viewBox",f:"fill",w:"width",h:"height",s:"stroke"})[k]||k;
 (()=>{"use strict";const e=window.RADAR,t=document.getElementById("board")
 ;if(!e||!Array.isArray(e.rows))return void(t.textContent="Board data is unavailable. Run the model to create data.js.");const n={query:"",tier:"all",
 verdict:"all",page:location.hash.match(/^#\/(evidence|method|book|compare|why)/)?.[1]||"board",sel:location.hash.match(/^#\/p\/([^?]+)/)?.[1]
-},a=e.rows,o=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});function r(e,t,...n){
+},a=e.rows,j=a[0].farm.scenario,o=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});function r(e,t,...n){
 const a=document.createElement(e);return Object.entries(t||{}).forEach(([e,t])=>{
 "text"===(e=window.attrKey(e))?a.textContent=t:"class"===e?a.className=t:e.startsWith("on")?a.addEventListener(e.slice(2),t):null!=t&&a.setAttribute(e,t)
-}),n.flat().forEach(e=>{null!=e&&a.append("string"==typeof e?document.createTextNode(e):e)}),a}const l=(e,t,n)=>r(e,{text:t,c:n
+}),n.flat().forEach(e=>{null!=e&&a.append("string"==typeof e?document.createTextNode(e):e)}),a}const l=(e,t,n)=>r(e,{t:t,c:n
 }),s=(e,...t)=>r("div",{c:e},...t);function d(e){if(null==e||!isFinite(e))return"n/a";const t=Math.abs(e),n=e<0?"-$":"$"
 ;for(const[e,a,o]of[[1e9,"B",2],[1e6,"M",2],[1e3,"K",1]])if(t>=e)return n+(t/e).toFixed(o)+a;return o.format(e)}const c=window.createBoardHero(e,{
 el:r,fmt:d,openDetail:f,render:k,state:n});c.recompute();const i=window.createViews(e,{el:r,fmt:d,svg:c.svg,add:c.add,state:n,render:k,
 scenario:c.scenario,radar:c.radar,clearLane:c.clearLane}),u=window.createEvidence(e,{el:r,fmt:d,svg:c.svg,add:c.add}),p=window.createTools(e,{el:r,
 fmt:d,svg:c.svg,add:c.add,open:f,go:h,persona:e=>{h("board"),document.querySelector('[data-persona="'+e.toLowerCase()+'"]').click()}
-}),m=window.createFarmBook(e,{el:r,fmt:d,scenario:c.scenario,preview:c.preview,go:h});function h(e){n.sel=null,n.page=e,v(e),k()}function g(){
+}),m=window.createFarmBook(e,{el:r,fmt:d,scenario:c.scenario,base:j,go:h});function h(e){n.sel=null,n.page=e,v(e),k()}function g(){
 return s("tabs",...["board","book","compare","why","evidence","method"].map(e=>r("button",{t:{book:"Farm Book",why:"Why not ranked?"
 }[e]||e[0].toUpperCase()+e.slice(1),p:n.page===e,o:()=>{n.sel=null,n.page=e,v(e),k()}})))}
 const v=e=>history.replaceState(null,"",location.hash.replace(/^#\/[^?]*/,"#/"+e));function b(){n.sel=null,v("board"),k()}function f(o){
@@ -27,17 +27,17 @@ b.length||i.excluded()||_.appendChild(r("p",{t:"No matching rows. Clear filters 
 },l("h2","Not ranked · "+t.length+" protocols"),r("table",null,r("tbody",null,t.map(e=>r("tr",null,l("td",e.name),l("td",e.lane),l("td",e.reason)))))):c.notRanked()||function(e){
 const t=a[0].implied_value_usd,n=r("tbody");e.forEach(e=>{return n.appendChild(r("tr",{b:"0","data-tier":e.tier,"data-slug":e.slug,
 onmouseenter:()=>c.brush(e.slug),onmouseleave:()=>c.brush(null),onfocus:()=>c.brush(e.slug),onblur:()=>c.brush(null),o:()=>f(e.slug),onkeydown:t=>{
-"Enter"===t.key&&f(e.slug)}},r("td",{c:"rk"},l("b",String(e.rank)),l("span","#"+e.rank_range.join("–"),"sub"),function(e){
+"Enter"===t.key&&(t.preventDefault(),f(e.slug))}},r("td",{c:"rk"},l("b",String(e.rank)),l("span","#"+e.rank_range.join("–"),"sub"),function(e){
 const t=e.farm.rank_histogram,n=Math.max(1,...t.map(e=>e.count));return r("span",{c:"rs",l:"Bootstrap rank distribution"},t.map(e=>r("i",{
-z:"h:"+Math.max(8,Math.round(e.count/n*100))+"%"})))}(e)),r("td",null,r("label",{o:e=>e.stopPropagation()},r("input",{type:"checkbox",
+z:"height:"+Math.max(8,Math.round(e.count/n*100))+"%"})))}(e)),r("td",null,r("label",{o:e=>e.stopPropagation()},r("input",{type:"checkbox",
 a:"Compare "+e.name,checked:p.selected.has(e.slug)?"":null,g:()=>p.toggle(e.slug)
 }),l("span",e.name,"pn")),s("pm",l("span",e.tier,"tc "+e.tier),l("span",(e.category||"Unknown")+" · "+(e.chains?.[0]||"Chain unavailable")))),r("td",{
 c:"num",t:d(e.tvl_usd)
 },l("span",(null!=(a=e.change_7d)&&isFinite(a)?(a>0?"+":"")+a.toFixed(1)+"%":"n/a")+" 7d","sub "+((e.change_7d||0)<0?"neg":"pos"))),l("td",null==e.no_token_age_years?"Unknown":e.no_token_age_years.toFixed(1)+" years","num"),r("td",null,s("ot",r("i",{
-z:"w:"+Math.max(0,Math.min(100,100*e.token_odds))+"%"
+z:"width:"+Math.max(0,Math.min(100,100*e.token_odds))+"%"
 })),l("span",Math.round(100*e.token_odds)+"%","num sub")),l("td",d(e.if_launch_value_usd),"num"),r("td",{c:"num vl"
 },l("b",d(e.implied_value_usd)),function(e){const t=e.implied_range;return r("span",{c:"rc",l:"P10 to P90 range"},r("i",{c:"rw"}),r("i",{c:"rco"
-}),l("span",d(t.p10)+" – "+d(t.p90),"sub"))}(e),r("span",{c:"vb"},r("i",{z:"w:"+Math.max(2,e.implied_value_usd/t*100)+"%"
+}),l("span",d(t.p10)+" – "+d(t.p90),"sub"))}(e),r("span",{c:"vb"},r("i",{z:"width:"+Math.max(2,e.implied_value_usd/t*100)+"%"
 }))),r("td",null,l("span",e.farm.verdict,"verdict "+e.farm.verdict.toLowerCase()),l("span",d(e.farm.net_per_hour)+"/h","sub num")),l("td",function(e){
 const t=e.farm
 ;return t.break_even_capital_usd>0&&t.break_even_capital_usd<=(t.scenario?.capital||0)?"Pays above "+d(t.break_even_capital_usd):t.break_even_drop_share>0?"Needs ≥"+(100*t.break_even_drop_share).toFixed(1)+"% drop":"No break-even found"
