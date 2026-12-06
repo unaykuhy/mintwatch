@@ -1,96 +1,107 @@
-# Row 9 QA and release audit
+# Row 10 feature audit and final local QA
 
-Validated on December 6, 2026. This report records local QA only. No kit was downloaded, no bundle was created, and nothing was submitted. The starting repository was clean at `bf8541fcbf35f945e1df61ce489be6c4d88d4a80`; the required drand anchor and round matched before edits, and the GitHub remote HEAD matched.
+Validated on December 6, 2026. This continuation started clean at `fc06542b9a4b76e64181efb41f85f35a9f761d56`. Before edits, the repository printed the required anchor `dcd39003b27ecce564590eca1615648775e17358`, round `34558398`; remote HEAD matched. No other repository was copied, no kit was downloaded, no bundle was created, and nothing was submitted. Verification scripts and generated build outputs stayed in temporary directories outside the repository.
 
-## Board and model checks
+## Final numerical checks
 
-- 198 unique ranked snapshot protocols, ranks 1 through 198 with no gaps or duplicates, positive integer implied values in non-increasing order, and all 40 watchlist slugs present.
-- Every emitted row has top-level `farm_steps` and a structured `farm_plan`. All 198 plans have nine steps. The 1,782 step strings contain 254 to 354 trimmed characters each, within the required 20 to 600. The nested farm-step alias remains for dashboard compatibility.
-- All 758 protocols have a lane and written reason: 128 priced peers, 288 token-recorded, 144 excluded, 40 watchlist, 138 early and 20 off-list. This reconciles to 198 ranked + 416 token-recorded/priced peers + 144 excluded.
-- Default scenario: $5,000 capital, 3 hours/week, 154 SKIP, 44 WAIT, 0 FARM. The dashboard does not fabricate a FARM example for screenshots.
-- Value fit: 117 peers after 11 cap/TVL exclusions; a=5.9517, b=0.5798. Typical miss x3.60 LOO and x2.84 walk-forward versus x4.76 and x4.91 flat.
-- Odds: ten-fold Brier 0.1472 versus 0.2226 base; walk-forward 0.1203 versus 0.2182 base. Age, growth and category are selected; log TVL is rejected. No isotonic recalibration is applied.
-- P50/P80 realised coverage is 50.43%/81.20% on the 117 pooled held-out residuals used to set cutoffs. This is not independent future coverage. Bootstrap mean P90-P10 rank spread is 37.62 places across 200 value refits with odds fixed.
-- The seven protected model files and the vendor dossier builder are unchanged. The five mockup-only names are absent from entry source, dashboard and emitted data. The policy file containing the prohibition is excluded from that scan.
+- Board: 198 unique slugs, ranks exactly 1-198, positive implied values in non-increasing order, watchlist coverage 40/40.
+- Farm plans: exactly 10 structured steps and 10 public farm_steps strings per row; 1,980 strings, 267-433 characters each, within the required 20-600 characters.
+- Universe: all 758 protocols have a lane and reason. Lanes: priced-peer 128, token-recorded 288, excluded 144, watchlist 40, early 138, off-list 20. Reconciliation: 198 ranked + 416 token-recorded/priced peers + 144 excluded = 758.
+- Excluded branches: Bridge 43, Liquid staking 48, Exchange 42, Versioned/wrapped 11, computed from the snapshot.
+- Default retail scenario: $5,000, 3 hours/week, 154 SKIP, 44 WAIT, 0 FARM, 0 WATCH. Screenshots retain these honest assumptions.
+- Top implied values: Sentora Curator $67.88M, Steakhouse Financial $65.28M, Gauntlet $47.20M, Veda $26.55M, USDD $24.09M.
+- Value fit: 117 peers after 11 cap/TVL exclusions; a=5.9517, b=0.5798; category effects -0.5733 to +0.6862. Typical miss x3.60 LOO / x2.84 walk-forward versus x4.76 / x4.91 flat.
+- Odds: ten-fold Brier 0.1472 versus 0.2226 base; walk-forward 0.1203 versus 0.2182 base. Age, growth and category selected; log TVL rejected. Held-out isotonic recalibration is tested and rejected.
+- Independent outer five-fold jackknife+ coverage: P50 58/117 = 49.57%; P80 96/117 = 82.05%. Earlier pooled-residual coverage figures are superseded.
+- Bootstrap: 200 refits, mean P90-P10 spread 37.62 places, with snapshot token odds fixed.
+- The five mockup-only names are absent from board.json, data.js and dashboard source. The unchanged policy file is excluded from entry-source scans.
 
-The snapshot contains no token-launch dates. Listing age is a timing proxy. Bands, odds and rank ranges remain snapshot-conditional. D6 changes one coefficient by one marginal bootstrap standard error, holding other coefficients and odds fixed and ignoring correlation. D12 shows LOO log(actual/predicted) errors, which differ from the pooled five-fold conformal residuals. Peer similarity remains a disclosed heuristic.
+The snapshot has no token-launch dates. Listing age is a timing proxy throughout odds, interval and rank explanations. Value terms are selected before interval evaluation; coverage is conditional on those fixed terms and odds. D6 varies one coefficient by its marginal bootstrap standard error, ignoring covariance. D12 includes cap/TVL and LOO log(actual/predicted) residuals. Neighbours use standardized Euclidean distance over log TVL, listing age, growth, category and chain indicators, with mean imputation and missingness flags.
+
+## Source budget and complete dossier
+
+The coordinator's starting 61,168 bytes counted committed dashboard text only. The generated shared evaluator added 3,394 bytes, making the verified starting total 64,562 bytes. The final committed dashboard text is 61,216 bytes plus a 3,400-byte evaluator: **64,616 / 65,536 bytes**, with **920 bytes** of raw source headroom.
+
+The unchanged vendor builder produces a canonical **1,738,539-byte** dossier with four images. Dossier text is **65,454 / 65,536 bytes**, leaving **82 bytes** after metadata and fences. All ten dashboard HTML/CSS/JS files appear completely and byte-for-byte, including the end of views.js. There is no cut marker and no omitted source. Source-byte shortfall: **0 bytes**. Both local fonts are listed as binary assets.
 
 ## Determinism, runtime and offline use
 
-Two complete builds to separate temporary directories compare byte-for-byte. Builds use `MAKEFUN_OUTPUT_DIR`; no output data or generated logs are retained in this repository. Files are 0644 and child directories are 0755. The output mount itself is not chmodded.
+Two final builds used Node 22.23.4, working directory `/`, CPU 0 only, and a separate network namespace with no external networking. Build A: **11.077 seconds**, peak RSS **207,660 KiB**. Build B: **10.835 seconds**, peak RSS **230,132 KiB**. Recursive diff is empty: **all 19 files are byte-identical**. Files are 0644 and child directories are 0755; the output mount is not chmodded.
 
-Node 22.23.4 passed from working directory `/`, pinned to CPU 0 in an isolated network namespace with only loopback and no routes: exit 0, 14.484 seconds, maximum RSS 169,252 KiB. Docker and Podman are unavailable, as is an enforceable memory cgroup. A 1 GiB virtual-address-limit experiment failed in Node's WebAssembly TypeScript parser before app startup; that limit is not equivalent to a 1 GiB RAM container. The actual Docker CPU/RAM sandbox remains untested.
+An enforced Docker 1 GiB RAM test is **untested**. Docker is absent and no usable memory controller is exposed. Observed RSS below 1 GiB is not an enforced RAM limit. This is an environment verification limitation; byte shortfall is not applicable.
 
-Browser QA passed 39 checks and opened all 198 detail dialogs with 14 modules each. Tests covered filters, compare, routes, keyboard search, modal focus, Escape, both themes and persistence, High Contrast, favicon, filtered previous/next, sensitivity and residuals. Both palettes' text tokens meet 4.5:1 against the three surface tokens; comprehensive chart alternatives and minimum text sizes remain incomplete.
+Browser QA passes **78 checks**, opens all 198 details, verifies 14 detail sections plus their headers and ten-step plans, and finds no vertically clipped detail cards. Tests cover default evaluator parity, five KPI charts, restored addendum copy, ten radar sectors, brushing, sorting/aria-sort, density, inline plans, filters/ranges/presets, Back/reload state, CSV/JSON exports, compare state, full Radar, quadrant/calendar, Evidence/Method, shortcuts and detail chart alternatives. The not-ranked preset opens the 758-protocol lookup and leaves no stale filter on return.
 
-| Offline test | Local requests | Remote requests | Browser errors |
-|---|---:|---:|---:|
-| Disconnected context, local-file interception | 22 | 0 | 0 |
-| Direct file:// load, context offline | 11 | 0 | 0 |
+Additional offline flows verify the five-step tour and dismissal, glossary, High Contrast, filtered previous/next, calendar Gantt and ICS export. An explicitly optimistic simple-share scenario produces 153 FARM protocols and 1,530 matching calendar events; it is not used in screenshots. These flows record 39 local requests, **0 remote requests** and **0 browser errors**. Direct file:// use requires no fetch or CDN.
 
-Both tests reported `navigator.onLine=false`; service workers were blocked. Direct disk use rendered the board and a protocol detail.
+The compiled evaluator matches unmodified src/farm.ts for **8 scenarios x 198 protocols = 1,584 evaluations**, comparing **13 fields**, with **zero differences**. Cases include both share modes, both odds modes, zero capital/time, varied horizons and points history. Identifier renaming now preserves quoted literals, fixing horizon mode.
 
-## Final screenshots and dossier
+Three cold contexts measured first contentful paint at **664-820 ms**. Full waits including font readiness varied around **0.94-1.22 seconds**. Scenario economics for all 198 rows measured **2.4-3.6 ms**. Frontend assets remain below 3 MB. Data text is at least 13 CSS pixels; rendered chart scales and exact alternatives were inspected at the screenshot viewport. Themes retain labels and verdict symbols; still/reduced-motion modes disable animation.
 
-Both the browser QA agent and the builder visually read every final screenshot. The dark board and light detail/filter views remain clearly readable. All files are 1440 x 1080 JPEG and below 524,288 bytes.
+## Final screenshots
 
-| File | Bytes | Theme/view |
-|---|---:|---|
-| screenshots/1-board.jpg | 319,839 | Dark board |
-| screenshots/2-detail.jpg | 330,398 | Light protocol detail |
-| screenshots/3-filtered.jpg | 316,830 | Light filtered board |
+All images were recaptured and visually inspected. The fourth image makes all ten plan steps readable without shrinking the detail charts. The board retains the default retail scenario; the filtered image shows 40 watchlist protocols sorted by TVL.
 
-Raw dashboard source including the compiled shared farm engine is 65,514 / 65,536 bytes: 22 bytes remain. No source minification was performed in this session; obsolete factor-chart CSS was removed after its replacement by coefficient sensitivity.
+| File | Dimensions | Bytes | View |
+|---|---|---:|---|
+| screenshots/1-board.jpg | 1440 x 1080 | 324,221 | Dark board, tooltip, KPIs and Sankey |
+| screenshots/2-detail.jpg | 1440 x 1080 | 312,629 | Light detail, complete value charts and odds gauge |
+| screenshots/3-filtered.jpg | 1440 x 1080 | 308,842 | Light watchlist filter, live summary, ghosts and table |
+| screenshots/4-detail-plan.jpg | 1440 x 1080 | 307,525 | Complete ten-step Gantt/checklist |
 
-The dossier is generated solely by the unchanged vendor builder, is canonical, and remains below 4 MiB with three images. Its 65,536-byte text allowance includes file metadata and code fences. It therefore explicitly omits the last five lines, 867 bytes, of views.js. This source-tail limitation remains open; reducing dashboard scope further would be required to show every source byte within the dossier budget. Raw snapshot data and duplicate diagnostic payloads are not embedded.
+All four are JPEG, between 300,000 and 350,000 bytes, below 524,288 bytes and within the four-image cap.
 
-Stable board SHA256: `6b230cabb3a61f1df1a420ed46ee4cd5c187949860fefda073719b6c053eb0b5`.
+## Inherited gaps and closing evidence
 
-Stable data.js SHA256: `ac9ee021a0ae92ea1fedc3b4197e93584d58b0cb2de4d687ea4f4e6659e54857`.
+Commit labels identify implementation origins. Claims were checked in current source and output, rather than accepted from commit messages.
 
-Model run hash: `df1de55e6c73953521195e4eea733c4e9c29d99eee5057a6468b0ad5dc93b6ab`. It identifies snapshot and model inputs, not a cryptographic signature of dashboard code.
+| Gap | Implementation and concrete check |
+|---|---|
+| Ten-step farming and modes | 81f13ed: 198 plans x 10 valid steps; both share/odds modes tested. c4102fb repairs quoted-mode runtime generation. |
+| Independent jackknife+ | 7eaba76, 05383ae: outer test rows excluded from nested refits; coverage recomputed as 58/117 and 96/117. |
+| Normalized peers and shared farming | df60f95: standardized feature vectors, priced-peer ratios/residuals, similar pre-token peers, shared preview evaluator checked. |
+| KPI/radar evidence and identity | ef5ae2a, 48857ff, f3779f7, 415c7ff: five real-data mini-charts/tables, ten sectors, logo, fonts, brushing. |
+| Supporting tools | cfbb68f: real filtered CSV/JSON, shortcuts, glossary and five-step tour tested offline. |
+| Detail charts | 9b57be1, b513c08, 45893b0: D1-D14, rank counts, fan, bridges, curve, contributions, tornado, heatmap, plans and exact tables checked. eddb16c repairs clipping, gauge and readable labels. |
+| Immutable accessible geometry | 663447c, f8de49b, 52e0c61: eight evidence charts/tables, shared scales, candles, avatars, sorting, density and alternatives. |
+| Descriptions and scenarios | f408b8d: timing caveats, marginal sensitivity and assumption labels checked. 5bd08de makes filtered summaries follow actual header sorting. |
+| Filters | 887a913: metadata/live controls. a10ea28 repairs missing payload wiring; category/chain/range/tier/verdict and URL/Back tested. 32cda40 repairs not-ranked navigation. |
+| Runtime and source compaction | fc06542: starting full source 64,562 bytes. c4102fb preserves quoted values; 1,584 runtime/source comparisons pass. |
+| Calendar and warnings | e6ccd1e: board and Farm Book share a real Gantt; 1,530 events equal exported ICS count; full assumption/forecast warnings present. |
+| Addendums 1-3 | Five KPI charts; excluded counts 43/48/42/11; Infrastructure; full fading legend; single wordmark and DECISION FIELD; proxy note; full Sankey title/caveat; recomputed-here wording; full assumptions; no-filter/live counts; complete KPI sub-lines all asserted. |
+| Dossier and About | All ten source files complete, no truncation. Read-only gh api verifies public visibility, bounty homepage and required makefun/ai-agents/bounties/trading topics. |
 
-## Local kit and release boundary
+The seven protected model modules and vendor/makefun-board.ts are unchanged in this continuation. Presentation, payload wiring and runtime generation were repaired. No row-11 authorship work was started.
 
-The installed kit is version 0.1.0, level 44, build 257080ff04e3. All 20 manifest sizes and SHA256 values match. The vendor helper matches the kit byte-for-byte. The local check with native recorded Codex sessions passes intake, transcript presence/recording/structure/window, authored coverage, assistant turns, priced usage, revisions and own-work checks. Authored coverage exceeds 66%, above the 30% threshold; there are more than five text turns and repeated revisions. The sole remaining check failure is `transcripts_run_record`: the final run record and bundle have not been created. Wrapper event logs are not a substitute for the native session records. Gitleaks is not installed.
+## Updated concept audit, sections 0-23
 
-The final committed check uses the installed kit only:
+PASS means local row-10 feature scope. Deferred release work is not claimed complete. There is no source-capacity gap in any section.
 
-```sh
-MAKEFUN_OFFLINE=1 /home/hatch/workspace/tools/node-22.23.4/bin/node /home/hatch/workspace/makefun/token-radar-kit/cli/makefun.mjs check --kit /home/hatch/workspace/makefun/token-radar-kit --repo /tmp/mintwatch --transcripts /home/hatch/.mintwatch-codex-home/sessions --json
-```
-
-The user has required a fresh level-127 kit before any bundle or submission. That download remains pending user approval. After approval, preserve the native recorded sessions and include the true opening prompt, system and instruction files, harness/provider/model/effort declarations, tool declarations and required parent context in the real run record. Do not reconstruct or fabricate transcript content. Signing, ownership, remote About checks, uploaded bundle checks and server grading remain release/submission work. No local grade is provided for this bounty.
-
-Three official live badge endpoints returned HTTP 200 with SVG content types using HEAD requests; their real URLs are in the README. GitHub About must be set by the user in repository settings. Suggested description: Pre-token radar for 198 protocols: transparent value ranges, tested snapshot odds, and costed farming plans from a sealed 758-protocol snapshot. Topics: makefun, ai-agents, bounties, trading, defi, token-radar. Website: https://make.fun/c/token-radar-01.
-
-## Updated concept audit, sections 0 through 23
-
-PASS means the local section's core workflow is present and tested. GAP identifies every remaining difference from the concept; it is not a claim of failed server grading.
-
-| Section | Result | Finding and remaining gap |
+| Section | Status | Evidence or exact remaining reason |
 |---|---|---|
-| 0 Overview | PASS | Observatory, evidence and personal farming economics work. |
-| 1 Deliverables | GAP | Local output, public board contract, screenshots and canonical dossier pass. Fresh-kit harness bundle/run record, remote metadata and submission-only compliance remain unverified. |
-| 2 Competitive targets | GAP | Outstanding feature ambitions remain in sections 4-7, 10, 12-14 and 16. |
-| 3 Observatory concept | PASS | Radar, evidence and action workflows work offline. |
-| 4 Visual identity | GAP | High Contrast toggle and embedded SVG favicon added. Separate prescribed SVG wordmark/logo, embedded fonts, avatars and motion remain absent. High Contrast is session-level. |
-| 5 Navigation | GAP | Dedicated full-screen Radar route, complete filter/compare URL serialization and browser Back behavior remain incomplete. |
-| 6 Board | GAP | KPI mini-charts, excluded-reason Sankey branches, radar leader-line collision handling, header sorting/aria-sort, density controls, avatars, scaled interval candles, inline expansion and quadrant/calendar alternatives remain absent. Best-per-hour sorting is a preset. |
-| 7 Detail D1-D14 | GAP | Coefficient +/-s.e. sensitivity, per-peer LOO residuals and filtered previous/next added. Peer similarity remains heuristic rather than a fitted similarity model; sensitivity is tabular rather than the proposed tornado. D12 prioritizes held-out residuals over a separate cap/TVL ratio column. |
-| 8 Filtered views | PASS | Eight presets, filters, chips, computed summaries, ghost histograms, mini radar, save and send work. |
-| 9 Farm Book | PASS | Constraints, reserve, benchmark, allocation, calendar and ICS work. |
-| 10 Supporting features | GAP | Palette Enter fixed; compare, lookup, checklist and ICS pass. Extra shortcuts, explain mode, tour and CSV/JSON exports remain absent. |
-| 11 Evidence/Method | PASS | E1-E8, exact tables, provenance, glossary, assumptions and caveats work. |
-| 12 Model | GAP | Protected models preserved. Pooled five-fold bands are not jackknife+ or independent coverage tests; size/category are jointly fitted, odds fixed during rank bootstrap, listing age proxies launch dates, recalibration not applied. |
-| 13 Farming economics | GAP | Nine-step costed plans pass the official public contract. Proposed ten-step structure and simple/time-weighted or ever/horizon comparison toggles remain absent. |
-| 14 Integrity | GAP | External hashes, kit manifest and output checks pass; row checksum/run hash remain labelled. Live browser preflight, cryptographic browser verification and compliance strips remain absent. |
-| 15 Microcopy | PASS | Candidate language, comparisons, assumptions, units and financial disclaimer remain honest. |
-| 16 Accessibility/offline | GAP | Offline disk use, focus, keyboard and text-token contrast pass. Comprehensive chart descriptions/alternative tables and prescribed minimum text sizes remain incomplete. |
-| 17 Screenshots | PASS | All three views recaptured at 1440x1080 JPEG within byte cap; both themes visually read. |
-| 18 Documentation | GAP | README and three real live badges complete; About text prepared. User must set About metadata. Dossier is canonical but metadata overhead cuts the final 867 source bytes. |
-| 19 Technical structure | GAP | Node 22, one CPU, disconnected build, deterministic outputs and permissions pass. Actual Docker with enforced 1 GiB RAM remains untested. |
-| 20 Comparison ambitions | GAP | Inherits the remaining feature differences above; no parity claim is made. |
-| 21 Roadmap | PASS | Row 9 local QA completed; release and submission remain separate authorized work. |
-| 22 Final safeguards | GAP | Level-44 checks have only run-record failure. Level-127 download needs approval; fresh-kit checks, final harness/run record/bundle, release metadata, enforced Docker memory and server-only checks remain pending. |
-| 23 Honest limitations | PASS | No launch dates, snapshot timing proxy, assumptions, conditional uncertainty and financial risks disclosed. |
+| 0 Overview | PASS | Observatory, evidence and capital/time decisions connected. |
+| 1 Deliverables | PASS locally; DEFERRED release | Public MIT repo, board/details/plans, four screenshots and canonical dossier pass. Final authorship/run record/bundle/submission await separate orders; byte shortfall not applicable. |
+| 2 Competitive targets | PASS | Radar, held-out visual evidence, personal scenarios, visual details and time-weighted farming; no winning-rank claim. |
+| 3 Observatory | PASS | See, trust and act workflows render offline. |
+| 4 Visual identity | PASS | SVG logo, fonts, avatars, themes, sweep/count-up and still/reduced motion. |
+| 5 Navigation | PASS | Full Radar, detail, compare and state restore through URL/Back; filtered previous/next tested. |
+| 6 Board | PASS | Five mini-charts, Sankey branches, ten labels, full legend, encodings, sorting/aria-sort, density, expansion and alternatives. |
+| 7 Detail | PASS | Every ranked protocol has all modules, normalized peers, cap/TVL, held-out residuals, alternatives and unclipped layout. |
+| 8 Filtered views | PASS | Live chips/counts/story/aggregates/ghosts/mini radar; filters, saved-view controls, presets and Farm Book handoff. |
+| 9 Farm Book | PASS | Deterministic constrained allocation, reserve, benchmark, allocation visualization and shared Gantt/ICS; assumptions explicit. |
+| 10 Supporting features | PASS | Compare, palette, lane lookup, shortcuts, explanations, tour, exports and persistent checklists. |
+| 11 Evidence/Method | PASS | Eight charts with descriptions/exact tables, diagnostics, assumptions, formulas, glossary and provenance. |
+| 12 Model | PASS | Settled fits preserved; independent jackknife+; hygiene, placebo, Brier, rejected recalibration and bootstrap with timing limitations. |
+| 13 Farming | PASS | Shared evaluator, functioning comparison modes, break-even logic and valid ten-step plans; 1,584 parity cases. |
+| 14 Integrity | PASS | Live preflight, browser SHA-256, ranks/totals/watchlist/ledger/exclusion checks and compliance strip. |
+| 15 Microcopy | PASS | Conditional claims, units, assumptions, comparisons, proxy notes, disclaimer and deduplicated wordmark. |
+| 16 Accessibility/performance/offline | PASS | Alternatives, keyboard/focus, aria-sort/live summaries, text sizes, themes, reduced motion and offline resources; first paint 664-820 ms, economics 2.4-3.6 ms. |
+| 17 Screenshots | PASS | Four inspected 1440 x 1080 JPEGs, 307,525-324,221 bytes, covering board/detail/filter/full plan. |
+| 18 Dossier/README/About | PASS | Every dashboard source byte included; badges/run instructions/screenshots and read-only verified About. |
+| 19 Technical sandbox | PARTIAL verification | Node 22, cwd /, one CPU, isolated network, <120 seconds, determinism, permissions and cap pass. Enforced Docker 1 GiB RAM test untested: Docker/memory controller unavailable; byte shortfall not applicable. |
+| 20 Comparison | PASS | Listed product features implemented; no current competitor-rank or guaranteed-outcome claim. |
+| 21 Roadmap | PASS for row 10 | Remaining feature gaps closed. Row 11/submission intentionally not started. |
+| 22 Release checklist | PASS locally; DEFERRED release | Local brief/data/offline/runtime pass. Dedicated 100% authorship verification, final recorded bundle and submission require separate orders. Docker RAM remains untested as in section 19; byte shortfall not applicable. |
+| 23 Honest limitations | PASS | No launch dates, listing-age proxy, fixed odds/terms, marginal uncertainty, assumptions and financial risk disclosed. |
+
+No feature was silently dropped for bytes. Source shortfall is zero. The untested environment check and explicitly deferred release gates prevent claiming the complete release/submission process is finished.

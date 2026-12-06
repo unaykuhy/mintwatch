@@ -4,7 +4,7 @@
 [![Live rank](https://make.fun/badge/token-radar-01/unaykuhy/mintwatch/rank.svg)](https://make.fun/c/token-radar-01)
 [![Live reward](https://make.fun/badge/token-radar-01/unaykuhy/mintwatch/reward.svg)](https://make.fun/c/token-radar-01)
 
-MINTWATCH is a pre-token observatory for make.fun bounty `token-radar-01`. It ranks protocols by modelled implied value, explains the evidence, and costs farming plans against the reader's capital and time. All figures come from the sealed November 14, 2026 snapshot or deterministic calculations from it.
+MINTWATCH is a pre-token observatory for make.fun bounty `token-radar-01`. It ranks protocols by modelled implied value, shows the evidence, and costs farming plans against your capital and time. Every name and figure comes from the sealed November 14, 2026 snapshot or deterministic calculations from it.
 
 ## Run locally
 
@@ -14,46 +14,41 @@ Use Node 22 with TypeScript stripping enabled, or a newer compatible Node releas
 node --experimental-strip-types main.ts --input /path/to/snapshot.json --output /tmp/mintwatch-output
 ```
 
-The output directory can also be set with `MAKEFUN_OUTPUT_DIR`. Open `/tmp/mintwatch-output/dashboard/index.html` directly in a browser. The dashboard uses local scripts and embedded data, with no CDN or remote data requests. Build outputs must stay outside this repository.
+The output directory can also be set with `MAKEFUN_OUTPUT_DIR`. Open `/tmp/mintwatch-output/dashboard/index.html` directly in a browser. Local scripts, compressed embedded data and local fonts support offline use. Build outputs must stay outside this repository.
 
-`main.ts` writes `board.json`, `data.js`, the static dashboard including the shared farm evaluator, three screenshots, and the kit-built `dossier.json`. The dashboard source is capped at 65,536 bytes.
+`main.ts` writes `board.json`, `data.js`, the static dashboard with its shared farm evaluator, four screenshots, and the canonical kit-built `dossier.json`. Dashboard source is capped at 65,536 bytes. All ten dashboard source files fit completely in the dossier.
 
 ## What the snapshot supports
 
-The universe contains 758 protocols: 198 ranked, 416 with token records, and 144 excluded. All 40 watchlist slugs are ranked. Each ranked protocol has implied value, uncertainty ranges, and a nine-step costed farm plan. The default $5,000 and 3 hours/week scenario produces 0 FARM, 44 WAIT, and 154 SKIP verdicts.
+The 758 protocols reconcile into 198 ranked candidates, 416 token-recorded/priced peers, and 144 exclusions. Every protocol has a lane and written reason. All 40 watchlist protocols are ranked. Each ranked row has implied value and a ten-step, protocol-specific farm plan. The default $5,000 and 3 hours/week scenario produces 0 FARM, 44 WAIT and 154 SKIP verdicts.
 
-The value model fits 117 cleaned peers. Typical miss is x3.60 versus x4.76 flat in leave-one-out testing, and x2.84 versus x4.91 in listing-cohort walk-forward testing. Odds Brier scores are 0.1472 versus 0.2226 base rate in ten-fold testing, and 0.1203 versus 0.2182 in walk-forward testing. Isotonic recalibration is not applied.
+The value model fits 117 cleaned peers. Typical miss is x3.60 versus x4.76 flat in leave-one-out testing, and x2.84 versus x4.91 in listing-cohort walk-forward testing. Odds Brier scores are 0.1472 versus 0.2226 base rate in ten-fold testing, and 0.1203 versus 0.2182 in walk-forward testing. Held-out isotonic recalibration is tested and rejected.
 
-There are no token-launch dates in this snapshot. Listing age is a timing proxy, not an observed launch clock. Empirical P50/P80 bands cover 50.43%/81.20% of the 117 pooled held-out residuals used to construct their cutoffs. Those percentages are not an independent future-coverage guarantee. Rank ranges use 200 value-model refits while holding snapshot token odds fixed; their mean P90-P10 spread is 37.62 places. Size and category are jointly fitted rather than separately selected.
+Jackknife+ intervals are tested independently in outer five-fold evaluation: P50 holds 49.57% and P80 holds 82.05% across 117 held-out peers. These are measured snapshot coverage rates, not future-coverage guarantees. Rank ranges use 200 value-model refits with snapshot token odds fixed; their mean P90-P10 spread is 37.62 places. Size and category are jointly fitted.
 
-Farming fees, drop share, risk, points history, deposit yield and the value of time are labelled assumptions. Expected values are not forecasts. No recorded token does not prove that a protocol has no token, and nothing here promises a launch. Not financial advice.
+The snapshot has no token-launch dates. Listing age is a timing proxy. Fees, drop share, risk, points history, deposit yield and the value of time are labelled assumptions. Expected values are not forecasts. No recorded token does not prove that a protocol has no token. Nothing here promises a launch. Not financial advice.
 
-## Dashboard
+## Explore
 
-The header theme button switches between the default dark Observatory and light Daylight Paper themes and remembers the choice when browser storage is available. The board includes a radar, universe reconciliation, scenario presets and filters. Detail views expose value and cost bridges, peers, a capital/drop-share heatmap, and a locally saved plan checklist. Evidence and Method explain validation and assumptions. Farm Book, compare, command search, protocol-lane lookup and calendar export support exploration.
+Board and full-screen Radar support linked brushing, three radius metrics, exact chart tables, sortable headers, density controls, interval candles, inline plans, quadrant and calendar views. Five live KPI charts lead to eight Evidence charts. Every protocol detail includes value and cost bridges, a peer curve, an odds gauge and contributions, coefficient sensitivity, a capital/drop-share heatmap, a ten-step Gantt/checklist, normalized neighbours and raw provenance.
+
+Filters, sorts, scenarios, comparisons and Farm Book state travel in the URL and restore with Back. Farm Book shares the evaluator and calendar with the board. Compare, command search, keyboard shortcuts, plain-language explanations, a five-step tour, filtered CSV/JSON exports and ICS/checklist exports support exploration. Dark, light and High Contrast modes use local fonts; reduced motion and `still=1` disable animation.
 
 ## Screenshots
 
-All three committed screenshots are JPEG images at 1440 x 1080 pixels, each no larger than 512 KiB.
+All four committed JPEGs are 1440 x 1080, between 300,000 and 350,000 bytes, and below 512 KiB.
 
 - [Board](screenshots/1-board.jpg)
 - [Protocol detail](screenshots/2-detail.jpg)
-- [Filtered view](screenshots/3-filtered.jpg)
-
-## Scope and provenance
-
-The classification, value, odds, conformal, bootstrap, farm and plan modules are the existing deterministic models. Dashboard presentation does not change their results. `vendor/makefun-board.ts` is the supplied dossier builder. The project is MIT licensed; see [LICENSE](LICENSE).
-
-Row 9 QA is complete for the current local kit. This is not a submission. The three live badge URLs are the official kit templates for this repository; an HTTP HEAD check returned 200 and SVG content types on December 6, 2026. Badge values come from make.fun and do not assert that this entry has been submitted or ranked.
+- [Filtered board](screenshots/3-filtered.jpg)
+- [Complete ten-step plan](screenshots/4-detail-plan.jpg)
 
 ## Validation and release status
 
-See [QA.md](QA.md) for the final validation results, the full concept audit, and remaining release work. Two clean builds are byte-identical. The official board contract now checks the emitted top-level `farm_steps` directly. Output files are 0644 and child directories are 0755; the output mount itself is not chmodded.
+See [QA.md](QA.md) for the section 0-23 audit, inherited-gap evidence, final validation and release gates. Two isolated Node 22 builds produce 19 byte-identical files. All 198 detail layouts pass clipping checks. The browser reports zero errors and zero remote requests. The compiled evaluator matches src/farm.ts across 1,584 evaluations and 13 result fields.
 
-Node 22.23.4 runs successfully from `/`, with one CPU and networking disabled. A Docker run with an enforced 1 GiB ceiling remains untested because Docker and the cgroup memory controller are unavailable. Browser QA covers direct disk use, offline routes, both themes, all 198 protocol details, filtered navigation, compare and keyboard behavior.
+Dashboard source is 64,616 bytes; dossier text is 65,454 bytes with no omitted source. The vendor builder and seven protected model modules are unchanged during this continuation. Earlier row-10 work introduced independent jackknife+ testing and ten-step plans. The project is MIT licensed; see [LICENSE](LICENSE). Font licensing is in [FONT-LICENSE](FONT-LICENSE).
 
-The dashboard adds a session-level High Contrast toggle, an embedded SVG favicon, one-coefficient sensitivity using bootstrap standard errors, and priced-peer LOO log residuals. Marginal sensitivity holds other coefficients and odds fixed and ignores their correlation; it is not a joint interval. Peer similarity remains a labelled heuristic. Previous/next follows the current filtered order when the open protocol is in that list.
+GitHub About, homepage and required topics were verified with a read-only API call. The three live badges use official repository templates; they do not claim a submitted rank.
 
-The generated dossier remains canonical and below 4 MiB. Its source text budget includes metadata and code fences, so the builder explicitly cuts the last five lines (867 bytes) of `views.js`; no extra raw diagnostics or duplicated snapshot are embedded in the dossier. All validation diagnostics are rendered by the dashboard from local `data.js`.
-
-The installed kit is level 44. A fresh level-127 kit download requires the user's approval before bundling or submitting. Native harness sessions pass the local provenance checks, but the final bundle and run record remain pending. Do not replace native recorded sessions with reconstructed transcripts. GitHub About description, homepage and topics must be set by the user in GitHub settings.
+An enforced Docker 1 GiB RAM test remains untested because Docker and a usable memory controller are unavailable. The dedicated 100% authorship session, final run record/bundle and submission remain separate, explicitly deferred work. No kit was downloaded, no bundle was created, and nothing was submitted in this continuation.
