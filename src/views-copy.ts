@@ -21,6 +21,7 @@ export default function buildViewsCopy(board: any[]) {
     ],
     chips: { Sort: 'Net per hour', Capital: 'Break-even below $1k', Excluded: 'Not ranked' },
     tiers: ['watchlist', 'early', 'off-list'], verdicts: ['FARM', 'WATCH', 'SKIP', 'WAIT'], groups: ['Category', 'Chain'],
+    sorts: { rank: 'rank', name: 'protocol name', tvl: 'TVL', age: 'listing age', odds: 'token odds', launch: 'if-launch value', value: 'implied value', net: 'net per hour' },
     ranges: 'Ranges · TVL / odds / value / time', search: 'Search name, slug, category, chain', searchAria: 'Search protocols',
     clear: 'Clear filters', save: 'Save view', send: 'Send to Farm Book', title: 'Your filtered field',
   };

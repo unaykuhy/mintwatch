@@ -28,6 +28,6 @@ z:"height:"+e/p*22+"px",l:m[t]+" filtered / "+e+" all"},r("i",{z:"height:"+m[t]/
 const n=t.radar(),l=new Set(e.map(e=>e.slug));n.className="mr",n.querySelectorAll(".blip").forEach(e=>{const t=l.has(e.dataset.slug)
 ;e.style.opacity=t?1:.15,e.dataset.active=t});const s=t=>e.reduce((e,r)=>e+t(r),0);return u("fo",u("",o("h2",M.title),r("p",{
 c:"explainer","aria-live":"polite",
-t:`Showing ${e.length} ${"all"===i.tier?"ranked":i.tier} protocols${"all"===i.verdict?"":" with verdict "+i.verdict} for ${a(t.scenario().capital_usd)} over ${t.scenario().horizon_weeks} weeks; ${v().map(e=>e[1]).join("; ")}; sorted by ${m.Sort?"net per hour":"implied value"}.`
+t:`Showing ${e.length} ${"all"===i.tier?"ranked":i.tier} protocols${"all"===i.verdict?"":" with verdict "+i.verdict} for ${a(t.scenario().capital_usd)} over ${t.scenario().horizon_weeks} weeks; ${v().map(e=>e[1]).join("; ")}; sorted by ${M.sorts[i.sort?.[0]?.[0]]||(m.Sort?"net per hour":"implied value")}.`
 }),u("ss",...[e.length+" rows",a(s(e=>e.tvl_usd))+" TVL",a(s(e=>e.implied_value_usd))+" implied",(100*c(e.map(e=>e.token_odds))).toFixed(1)+"% median odds",a(s(e=>e.farm.net_usd))+" expected net",s(e=>e.farm.hours/Math.max(1,e.farm.scenario.horizon_weeks)).toFixed(1)+" h/week"].map(e=>o("strong",e)))),n)
 },active:()=>Object.keys(m).length||i.query||"all"!==i.tier||"all"!==i.verdict,excluded:()=>m.Excluded,getState:()=>({...m,query:i.query,tier:i.tier,verdict:i.verdict}),setState:v=>{f();m={...v};["query","tier","verdict"].forEach(k=>{if(k in m){i[k]=m[k];delete m[k]}})}}};
