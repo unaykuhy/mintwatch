@@ -4,8 +4,8 @@ type Node = [string, Record<string, number | string>, string?];
 interface Figure { width: number; height: number; nodes: number[]; table: number; key: string }
 
 /** Immutable, interned geometry and exact tables; scenario charts remain in the browser. */
-export default function detailView(universe: any[], board: any[], value: any, evidence: any, asOf: string) {
-  const nodes: Node[] = [], tables: any[][][] = [], rows: Record<string, Record<string, Figure>> = {};
+export default function detailView(universe: any[], board: any[], value: any, evidence: any, asOf: string, eventRate: number) {
+  const nodes: Node[] = [], tables: any[][][] = [], rows: Record<string, any> = {};
   const nodeIds = new Map<string, number>(), tableIds = new Map<string, number>();
   const intern = <T>(items: T[], ids: Map<string, number>, item: T) => {
     const key = JSON.stringify(item), known = ids.get(key);
@@ -20,10 +20,35 @@ export default function detailView(universe: any[], board: any[], value: any, ev
   const log = Math.log, peers = universe.filter(p => p.lane === 'priced-peer' && !value.excludedPeers.some((x: any) => x.slug === p.slug));
   const peerTable = peers.map(p => [p.name, p.tvl_usd, p.mcap_usd]);
   const age = (p: any) => p.listed_at ? (Date.parse(asOf) - Date.parse(p.listed_at)) / 315576e5 : null;
+  const older = board.filter(p => p.no_token_age_years >= 3).sort((a, b) => b.tvl_usd - a.tvl_usd)[0];
   const bins = new Array<number>(10).fill(0);
   universe.filter(p => /^(priced-peer|token-recorded)$/.test(p.lane)).forEach(p => { const a = age(p); if (a !== null) bins[Math.min(9, a * 2 | 0)]++; });
   for (const row of board) {
-    const figures: Record<string, Figure> = {}; rows[row.slug] = figures;
+    const figures: Record<string, any> = {}; rows[row.slug] = figures;
+    const raw = universe.find(p => p.slug === row.slug);
+    const similar = universe.filter(p => p.lane !== 'excluded' && age(p) !== null && Math.abs(log(p.tvl_usd / row.tvl_usd)) < .75 && Math.abs(age(p)! - (row.no_token_age_years || 0)) < 1.5);
+    const rate = similar.filter(p => /^(priced-peer|token-recorded)$/.test(p.lane)).length / (similar.length || 1);
+    const node = (tag: string, attrs: any, ...children: any[]): any => [tag, attrs, children];
+    const rankDescription = 'Bootstrap rank counts; value refits with fixed odds and listing-age proxy.';
+    let hue = 0; for (const c of row.name) hue = (hue * 31 + c.charCodeAt(0)) | 0;
+    const counts = row.farm.rank_histogram, refits = counts.reduce((sum: number, p: any) => sum + p.count, 0), peak = Math.max(...counts.map((p: any) => p.count), 1);
+    const rankBars = counts.map((p: any) => node('i', { title: `Rank ${p.rank}: ${p.count} refits`, style: `height:${Math.max(2, 28 * p.count / peak)}px` }));
+    const rankTable = node('table', {}, node('thead', {}, node('tr', {}, node('th', {}, 'Rank'), node('th', {}, 'Refits'))), node('tbody', {}, ...counts.map((p: any) => node('tr', {}, node('td', {}, String(p.rank)), node('td', {}, String(p.count))))));
+    const rankFigure = node('figure', {}, node('div', { class: 'rh', role: 'group', 'aria-label': rankDescription }, ...rankBars), node('figcaption', {}, node('p', { class: 'tiny' }, rankDescription)), node('details', {}, node('summary', {}, copy.chartTable), rankTable));
+    figures.meta = {
+      header: [
+        node('button', { class: 'tb crumb' }, `Board / ${row.tier} / ${row.category}`),
+        node('p', { class: 'eyebrow' }, `RANK ${row.rank} / ${board.length}`),
+        node('div', { class: 'pn' }, node('span', { class: 'avatar', 'aria-hidden': 'true', style: '--hue:' + Math.abs(hue % 360) }, row.name.split(/\s+/).map((s: string) => s[0]).slice(0, 2).join('')), node('h2', {}, row.name)),
+        node('p', { class: 'sub' }, `${row.category} · ${row.chains.join(', ')} · rank ${row.rank_range.join('–')} / ${refits} refits`), rankFigure,
+      ],
+      facts: `TVL ${money(row.tvl_usd)} · 7d ${row.change_7d ?? 'n/a'}% · no token for ${row.no_token_age_years?.toFixed(1) ?? 'unknown'} yr · listed ${raw.listed_at || 'unknown'}. Listing-age proxy; conditional bands/ranks.`,
+      agePeerNote: `${(rate * 100).toFixed(0)}% of ${similar.length} size/age peers record a token; listing-age proxy.`,
+      counter: [
+        ...(older ? [`${older.name}: no token recorded after ${older.no_token_age_years.toFixed(1)} listing-age years; ${money(older.tvl_usd)} TVL.`] : []),
+        `${(100 * eventRate).toFixed(1)}% cohort token rate; ${(100 * rate).toFixed(0)}% among size/age peers. This page never says a token will launch.`,
+      ],
+    };
     let drawing: number[] = [];
     const add = (tag: string, attr: Node[1], text?: string) => drawing.push(intern(nodes, nodeIds, [tag, attr, text]));
     const line = (x: number, y: number, X: number, Y: number) => add('line', { x1: x, y1: y, x2: X, y2: Y, stroke: '#899d92' });
