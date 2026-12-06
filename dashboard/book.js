@@ -16,25 +16,25 @@ k.capital+=u,k.f=_,o[p]=(o[p]||0)+u,l-=u}const _=d.capital-l,k=h(a,e=>e.f.net_us
 a:a.sort((e,t)=>t.capital-e.capital||(e.r.slug<t.r.slug?-1:1)),left:l,deployed:_,net:k,tbill:d.capital*w,return:k+d.capital*w,hours:h(a,e=>e.f.hours),
 chains:o}}function P(e,c=e.farm.scenario.capital_usd){return e.farm_plan.map(t=>({...t,week:Math.min(t.week,n().horizon_weeks),action:t.action.replace("At week "+b.horizon_weeks,"At week "+n().horizon_weeks).replaceAll("$"+Math.round(b.capital_usd),"$"+Math.round(c))}))}
 function k(e){const t=e.a.flatMap(e=>P(e.r,e.capital).map(t=>({week:e.start+t.week,t:e.r.name+": "+t.action,description:t.why+" Gate: "+t.gate,
-minutes:t.minutes,id:e.r.slug+"-"+t.step})));return t.length||t.push({week:0,t:"Review unallocated Farm Book capital",
-description:"No eligible positive-net position. Recheck labelled assumptions before allocating.",minutes:0,id:"review"}),t}function w(e,t,o){
+minutes:t.minutes,id:e.r.slug+"-"+t.step})));return t.length||t.push({week:0,t:"Review Farm Book reserve",
+description:"No positive-net position. Review assumptions.",minutes:0,id:"review"}),t}function w(e,t,o){
 const n=a("a",{href:URL.createObjectURL(new Blob([t],{type:o})),download:e});n.click(),setTimeout(()=>URL.revokeObjectURL(n.href),1e3)}function g(t){
 const a=e=>e.replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/[,;]/g,"\\$&"),o=t=>new Date(Date.parse(e.as_of+"T00:00:00Z")+6048e5*t).toISOString().slice(0,10).replaceAll("-",""),n=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//MINTWATCH//Farm Book//EN","CALSCALE:GREGORIAN"]
 ;for(const e of k(t))n.push("BEGIN:VEVENT","UID:"+e.id+"@mintwatch","DTSTAMP:"+o(0)+"T000000Z","DTSTART;VALUE=DATE:"+o(e.week),"SUMMARY:"+a(e.t),"DESCRIPTION:"+a(e.description),"END:VEVENT")
 ;return n.push("END:VCALENDAR"),n.map(e=>{let t="",a=0;for(const o of e){let e=(new TextEncoder).encode(o).length;a+e>73&&(t+="\r\n ",a=1),t+=o,a+=e}
 return t}).join("\r\n")+"\r\n"}return window.farmPlan=P,window.exportPlan=e=>w(e.slug+"-plan.ics",g({a:[{r:e,capital:e.farm.scenario.capital_usd,start:0}]
 }),"text/calendar"),{page:function(){const e=_(),t=a("section",{c:"mp book"
-},l("h2","Farm Book"),l("p","Expected values, not forecasts. Assumptions are labelled; change them above."));t.append(a("div",{c:"filters"
+},l("h2","Farm Book"),l("p","Expected values. Edit assumptions"));t.append(a("div",{c:"filters"
 },...Object.entries(d).map(([e,t])=>a("label",null,{capital:"Total capital ($)",hours:"Hours/week",positions:"Max positions",
 protocol:"Max % per protocol",chain:"Max % per chain",min:"Minimum net/h ($)"}[e]+" · assumption",a("input",{type:"number",min:0,
 max:["protocol","chain"].includes(e)?100:"positions"===e?s.length:"hours"===e?168:1e9,value:t,a:"Book "+e,g:t=>{
 d[e]=Math.max(0,Math.min(+t.target.max,+t.target.value||0)),"positions"===e&&(d[e]=Math.floor(d[e])),i("book")}}))))),
-t.append(l("p",`${u.length} candidates · ${e.a.length} positions · ${o(e.deployed)} allocated · ${o(e.left)} reserve · ${e.hours.toFixed(2)} hours`),l("p",`Excess net ${o(e.net)}; return ${o(e.return)} vs T-bill ${o(e.tbill)} on ${o(d.capital)}. Reserve yield assumed; net deducts opportunity cost.`),l("p",`Greedy ${o(d.capital/100)} increments; slug ties. Share=C×H/[TVL×(listing weeks+expected weeks)+C×H]. Listing age proxies missing launch dates. Time uses plan minutes.`))
+t.append(l("p",`${u.length} candidates · ${e.a.length} positions · ${o(e.deployed)} allocated · ${o(e.left)} reserve · ${e.hours.toFixed(2)} hours`),l("p",`Excess net ${o(e.net)}; return ${o(e.return)} vs T-bill ${o(e.tbill)} on ${o(d.capital)}. Reserve yield assumed; net deducts opportunity cost.`),l("p",`Greedy ${o(d.capital/100)} steps; slug ties. Share=C×H/[TVL×(listing weeks+expected weeks)+C×H]. Listing-age proxy; time: plan minutes.`))
 ;const n=a("div",{c:"alloc",a:"Allocation treemap"});[...e.a.map(e=>({name:e.r.name,value:e.capital,color:{FARM:"#b9e5d1",WATCH:"#f4dfa6"
 }[e.f.verdict],label:e.r.category})),{name:"Reserve",value:e.left,color:"#dfe7e1",label:"T-bill proxy"
 }].filter(e=>e.value>0).forEach(e=>n.append(a("div",{z:`flex:${e.value};background:${e.color}`,l:e.label,t:e.name+" "+o(e.value)}))),t.append(n),
 t.append(a("table",{c:"exact"
-},a("thead",null,a("tr",null,["Protocol","Allocation","Expected net","Net/h","Setup time","Start week"].map(e=>l("th",e)))),a("tbody",null,e.a.map(e=>a("tr",null,[e.r.name,o(e.capital),o(e.f.net_usd),o(e.f.net_per_hour),m(e.r).toFixed(2)+" h","W"+e.start].map(e=>l("td",e)))))),l("p",e.a.length?"Caps use the first listed chain.":"No positive-net positions. Change assumptions or caps; cash stays in reserve."))
+},a("thead",null,a("tr",null,["Protocol","Allocation","Expected net","Net/h","Setup time","Start week"].map(e=>l("th",e)))),a("tbody",null,e.a.map(e=>a("tr",null,[e.r.name,o(e.capital),o(e.f.net_usd),o(e.f.net_per_hour),m(e.r).toFixed(2)+" h","W"+e.start].map(e=>l("td",e)))))),l("p",e.a.length?"Caps use the first listed chain.":"No positive net. Edit assumptions or caps; cash stays in reserve."))
 ;for(const[a,n]of[["Chain",e=>e.r.chains[0]||"Unknown"],["Category",e=>e.r.category]])t.append(l("p",a+": "+[...new Set(e.a.map(n))].map(t=>t+" "+o(h(e.a.filter(e=>n(e)===t),e=>e.capital))).join(" · ")))
 ;t.append(c("Export .ics",()=>w("farm-book.ics",g(e),"text/calendar")),l("h3","Combined calendar · weeks from snapshot"))
 ;const r=Math.max(1,...k(e).map(e=>e.week));for(const o of k(e))t.append(a("div",{c:"book-event"},l("span","W"+o.week+" · "+o.t),a("div",{c:"g-track"

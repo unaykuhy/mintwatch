@@ -1,6 +1,6 @@
 window.attrKey=k=>({c:"class",t:"text",o:"onclick",a:"aria-label",z:"style",l:"title",g:"onchange",i:"oninput",b:"tabindex",p:"aria-pressed",u:"aria-hidden",r:"role",v:"viewBox",f:"fill",w:"width",h:"height",s:"stroke"})[k]||k;
 (()=>{"use strict";const e=window.RADAR,t=document.getElementById("board")
-;if(!e||!Array.isArray(e.rows))return void(t.textContent="Board data is unavailable. Run the model to create data.js.");const n={query:"",tier:"all",
+;if(!e||!Array.isArray(e.rows))return void(t.textContent="No data. Run main.ts.");const n={query:"",tier:"all",
 verdict:"all",page:location.hash.match(/^#\/(evidence|method|book|compare|why)/)?.[1]||"board",sel:location.hash.match(/^#\/p\/([^?]+)/)?.[1]
 },a=e.rows,j=a[0].farm.scenario,o=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});function r(e,t,...n){
 const a=document.createElement(e);return Object.entries(t||{}).forEach(([e,t])=>{
@@ -14,15 +14,22 @@ fmt:d,svg:c.svg,add:c.add,open:f,go:h,persona:e=>{h("board"),document.querySelec
 }),m=window.createFarmBook(e,{el:r,fmt:d,scenario:c.scenario,base:j,go:h});function h(e){n.sel=null,n.page=e,v(e),k()}function g(){
 return s("tabs",...["board","book","compare","why","evidence","method"].map(e=>r("button",{t:{book:"Farm Book",why:"Why not ranked?"
 }[e]||e[0].toUpperCase()+e.slice(1),p:n.page===e,o:()=>{n.sel=null,n.page=e,v(e),k()}})))}
-const v=e=>history.replaceState(null,"",location.hash.replace(/^#\/[^?]*/,"#/"+e));function b(){n.sel=null,v("board"),k()}function f(o){
+function head(){
+ const colors=document.documentElement.dataset,light=colors.theme==="light";
+ return r("header",{c:"top"},s("brand",r("span",{c:"mark",u:"true"}),l("span","MINTWATCH","bn")),s("tm",l("span",e.as_of+" · "+a.length+" ranked"),r("button",{c:"theme",t:light?"☾ Dark":"☀ Light",a:"Toggle dark and light theme",o:()=>{
+ const theme=colors.theme==="light"?"dark":"light";
+ colors.theme=theme;try{localStorage.setItem("mintwatch-theme",theme)}catch{}
+ document.querySelectorAll(".theme").forEach(b=>{b.textContent=theme==="light"?"☾ Dark":"☀ Light"})
+ }})))
+}
+const v=e=>history.replaceState(null,"",location.hash.replace(/^#\/[^?]*/,"#/"+e));function b(){const id=n.sel;n.sel=null,v("board"),k(),t.querySelector('tr[data-slug="'+CSS.escape(id||"")+'"]')?.focus({preventScroll:true})}function f(o){
 const l=a.find(e=>e.slug===o);if(!l)return;n.sel=o,v("p/"+o);const s=t.querySelector(".dv"),i=s?.scrollTop||0,u=window.createProtocolDetail(l,{el:r,
 fmt:d,data:e,rows:a,open:f,close:b,scenario:c.scenario,preview:c.preview,setScenario:c.setScenario,svg:c.svg,add:c.add});s?.remove(),t.appendChild(u),
-u.scrollTop=i,u.querySelector(".dn").appendChild(g()),u.querySelector(".close").focus({preventScroll:!0})}function k(){
-const o=n.sel,h=t.querySelector(".dv")?.scrollTop||0;t.textContent="";const b=i.list(),y=i.active(),_=s("shell",r("header",{c:"top"
-},s("brand",r("span",{c:"mark",u:"true"
-}),l("span","TOKEN RADAR","bn")),s("tm",["Snapshot "+e.as_of,a.length+" ranked protocols","Listing age proxies launch timing"].map(e=>l("span",e)))),g())
+u.onkeydown=e=>{if(e.key!=="Tab")return;const a=[...u.querySelectorAll("button,input,a")],n=a.length-1;if(document.activeElement===a[e.shiftKey?0:n]){e.preventDefault();a[e.shiftKey?n:0].focus()}};
+u.prepend(head()),u.showModal(),u.scrollTop=i,u.querySelector(".dn").appendChild(g()),u.querySelector(".close").focus({preventScroll:!0})}function k(){
+const o=n.sel,h=t.querySelector(".dv")?.scrollTop||0;t.textContent="";const b=i.list(),y=i.active(),_=s("shell",head(),g())
 ;if("board"===n.page){_.append(...y?[]:[c.hero(),c.kpis()],c.scenarioBar(),i.controls()),y&&!i.excluded()&&_.appendChild(i.summary(b)),
-b.length||i.excluded()||_.appendChild(r("p",{t:"No matching rows. Clear filters to restore "+a.length+" protocols."}))
+b.length||i.excluded()||_.appendChild(r("p",{t:"No matches. Clear filters for "+a.length+" protocols."}))
 ;const t=i.excluded()?e.universe.filter(e=>!["watchlist","early","off-list"].includes(e.lane)):null;_.appendChild(t?r("section",{c:"panel nr"
 },l("h2","Not ranked · "+t.length+" protocols"),r("table",null,r("tbody",null,t.map(e=>r("tr",null,l("td",e.name),l("td",e.lane),l("td",e.reason)))))):c.notRanked()||function(e){
 const t=a[0].implied_value_usd,n=r("tbody");e.forEach(e=>{return n.appendChild(r("tr",{b:"0","data-tier":e.tier,"data-slug":e.slug,
@@ -42,13 +49,13 @@ z:"width:"+Math.max(0,Math.min(100,100*e.token_odds))+"%"
 const t=e.farm
 ;return t.break_even_capital_usd>0&&t.break_even_capital_usd<=(t.scenario?.capital||0)?"Pays above "+d(t.break_even_capital_usd):t.break_even_drop_share>0?"Needs ≥"+(100*t.break_even_drop_share).toFixed(1)+"% drop":"No break-even found"
 }(e),"break-even")));var a});const o=t=>e.reduce((e,n)=>e+n[t],0);return r("section",{c:"panel tpn"
-},s("ts",r("table",null,l("caption","Select any row to inspect its model evidence and farm plan.","sub"),r("thead",null,r("tr",null,["Rank","Protocol","TVL · 7d","No-token age","Token odds","If launch","Implied value · P10–P90","Your farm","Break-even"].map((t,n)=>r("th",{
+},s("ts",r("table",null,l("caption","Select a row for evidence and a farm plan.","sub"),r("thead",null,r("tr",null,["Rank","Protocol","TVL · 7d","No-token age","Token odds","If launch","Implied value · P10–P90","Your farm","Break-even"].map((t,n)=>r("th",{
 scope:"col",t:t},i.active()&&[2,4,6,7].includes(n)?i.hist({2:0,4:1,6:2,7:3
-}[n],e):null)))),n)),l("footer","Showing "+e.length+" of "+a.length+" · TVL "+d(o("tvl_usd"))+" · implied value "+d(o("implied_value_usd")),"tf"))
+}[n],e):null)))),n)),l("footer","Showing "+e.length+" of "+a.length+" · TVL "+d(o("tvl_usd"))+" · implied value "+d(o("implied_value_usd"))+" · Not financial advice.","tf"))
 }(b))}else"book"===n.page?_.append(c.scenarioBar(),m.page()):_.appendChild(({book:m.page,compare:p.compare,why:p.why,evidence:u.evidence,
 method:u.method}[n.page]||u.method)());if(t.appendChild(_),_.querySelector(".tabs").append(r("button",{t:"⌘K Search",o:p.palette})),p.tray(),
 "board"===n.page){const e=[..._.querySelectorAll("button")].find(e=>"Send to Farm Book"===e.textContent);e&&(e.onclick=()=>m.send(i.list()))
 }_.querySelectorAll(".kt").forEach(e=>e.appendChild(r("button",{c:"tb",t:"Open evidence →",o:()=>{n.page="evidence",v("evidence"),k()}}))),
 t.setAttribute("aria-busy","false"),c.afterRender(),"board"!==n.page&&v(n.page),o&&(f(o),t.querySelector(".dv").scrollTop=h)}k(),
 document.addEventListener("keydown",e=>{(e.metaKey||e.ctrlKey)&&"k"===e.key.toLowerCase()?(e.preventDefault(),
-p.palette()):"Escape"===e.key&&n.sel&&b()})})();
+p.palette()):"Escape"===e.key&&n.sel&&!document.querySelector("#commands")&&(e.preventDefault(),b())})})();

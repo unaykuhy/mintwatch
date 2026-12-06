@@ -14,8 +14,8 @@ a:"Normalised comparison spider chart"}),p=(e,o)=>[220+125*o*Math.cos(e*Math.PI/
 ;return g.forEach(([e,o],n)=>{const[a,t]=p(n,1);l(s,"line",{x1:220,y1:175,x2:a,y2:t,s:"#a9bfb1"});const[r,c]=p(n,1.23);l(s,"text",{x:r,y:c,
 "text-anchor":"middle"},e)}),e.forEach((e,o)=>{const n=["#13976a","#527dcc","#c96a50","#9b65c3"][o];l(s,"polygon",{points:g.map(([,o],n)=>{
 const a=c.map(o).filter(e=>null!=e),t=Math.min(...a),l=Math.max(...a);return p(n,null==o(e)?0:(o(e)-t)/(l-t||1)).join(",")}).join(" "),f:n,
-"fill-opacity":.12,s:n}),l(s,"text",{x:8,y:320+12*o,f:n},e.name)
-}),o.append(s,d("p","Board min–max axes; missing: zero plot, n/a table. Age proxies launch timing."),n("table",{
+"fill-opacity":.12,s:n}),l(s,"rect",{x:8,y:290+16*o,w:7,h:7,f:n}),l(s,"text",{x:20,y:300+16*o},e.name)
+}),o.append(s,d("p","Min–max axes. Missing=0/n/a. Age is a proxy."),n("table",{
 c:"exact"
 },n("thead",null,n("tr",null,d("th","Metric"),e.map(e=>d("th",e.name)))),n("tbody",null,g.map(([o,t])=>n("tr",null,d("th",o),e.map(e=>d("td",null==t(e)?"n/a":["TVL","Implied","Net/h"].includes(o)?a(t(e)):t(e).toFixed(2)))))))),
 o},palette:function(){document.getElementById("commands")?.remove();const a=n("div"),t=n("input",{type:"search",a:"Search protocols and commands",i:d
