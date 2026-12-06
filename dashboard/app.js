@@ -22,8 +22,16 @@ const V=window.createViews(D,{el,fmt:F,state:st,render,scenario:H.scenario,radar
 const evidence=window.createEvidence(D,{el,fmt:F,svg:H.svg,add:H.add});
 const P=window.createTools(D,{el,fmt:F,svg:H.svg,add:H.add,open,go,getRows:list,state:st,changed:sync,persona:p=>{go('board');document.querySelector('[data-persona="'+p.toLowerCase()+'"]').click();}});
 const book=window.createFarmBook(D,{el,fmt:F,scenario:H.scenario,base:base[0].farm.scenario,go,evaluate:H.preview});
-const pack=v=>JSON.stringify(v,(_,v)=>v===Infinity?'Infinity':v===-Infinity?'-Infinity':v);
-const unpack=v=>JSON.parse(v,(_,v)=>v==='Infinity'?Infinity:v==='-Infinity'?-Infinity:v);
+const pack = (stateValue) => JSON.stringify(stateValue, (_key, item) => {
+  if (item === Number.POSITIVE_INFINITY) return 'Infinity';
+  if (item === Number.NEGATIVE_INFINITY) return '-Infinity';
+  return item;
+});
+const unpack = (serializedState) => JSON.parse(serializedState, (_key, item) => {
+  if (item === 'Infinity') return Number.POSITIVE_INFINITY;
+  if (item === '-Infinity') return Number.NEGATIVE_INFINITY;
+  return item;
+});
 let loading=false,proof=null;const initialBook=book.getState();
 function read(){
  loading=true;const [path,query]=location.hash.slice(2).split('?'),q=new URLSearchParams(query||'');
