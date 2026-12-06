@@ -1,0 +1,83 @@
+import copy from './detail-copy.ts';
+
+type Node = [string, Record<string, number | string>, string?];
+interface Figure { width: number; height: number; nodes: number[]; table: number; key: string }
+
+/** Immutable, interned geometry and exact tables; scenario charts remain in the browser. */
+export default function detailView(universe: any[], board: any[], value: any, evidence: any, asOf: string) {
+  const nodes: Node[] = [], tables: any[][][] = [], rows: Record<string, Record<string, Figure>> = {};
+  const nodeIds = new Map<string, number>(), tableIds = new Map<string, number>();
+  const intern = <T>(items: T[], ids: Map<string, number>, item: T) => {
+    const key = JSON.stringify(item), known = ids.get(key);
+    if (known !== undefined) return known;
+    const id = items.length; items.push(item); ids.set(key, id); return id;
+  };
+  const money = (v: number) => {
+    const x = Math.abs(v), sign = v < 0 ? '-$' : '$';
+    for (const [scale, suffix] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']] as const) if (x >= scale) return sign + (x / scale).toFixed(2) + suffix;
+    return sign + x.toFixed(0);
+  };
+  const log = Math.log, peers = universe.filter(p => p.lane === 'priced-peer' && !value.excludedPeers.some((x: any) => x.slug === p.slug));
+  const peerTable = peers.map(p => [p.name, p.tvl_usd, p.mcap_usd]);
+  const age = (p: any) => p.listed_at ? (Date.parse(asOf) - Date.parse(p.listed_at)) / 315576e5 : null;
+  const bins = new Array<number>(10).fill(0);
+  universe.filter(p => /^(priced-peer|token-recorded)$/.test(p.lane)).forEach(p => { const a = age(p); if (a !== null) bins[Math.min(9, a * 2 | 0)]++; });
+  for (const row of board) {
+    const figures: Record<string, Figure> = {}; rows[row.slug] = figures;
+    let drawing: number[] = [];
+    const add = (tag: string, attr: Node[1], text?: string) => drawing.push(intern(nodes, nodeIds, [tag, attr, text]));
+    const line = (x: number, y: number, X: number, Y: number) => add('line', { x1: x, y1: y, x2: X, y2: Y, stroke: '#899d92' });
+    const rect = (x: number, y: number, width: number, height: number, fill: string) => add('rect', { x, y, width, height, fill });
+    const text = (x: number, y: number, v: any, anchor = 'middle') => add('text', { x, y, 'text-anchor': anchor }, String(v));
+    const finish = (key: string, width: number, height: number, values: any[][]) => {
+      figures[key] = { width, height, nodes: drawing, table: intern(tables, tableIds, values), key }; drawing = [];
+    };
+    const p = row.implied_range, iv = row.implied_value_usd, tv = row.tvl_usd;
+    const scale = (v: number) => 12 + 416 * (v - p.p10) / (p.p90 - p.p10 || 1);
+    rect(12, 15, 416, 25, '#d6e5dd'); rect(scale(p.p25), 15, scale(p.p75) - scale(p.p25), 25, '#72bd9e');
+    line(scale(iv), 8, scale(iv), 48); text(12, 61, money(p.p10), 'start'); text(428, 61, money(p.p90), 'end');
+    finish('range', 440, 66, Object.entries(p).filter(([key]) => key !== 'coverage'));
+    let running = tv;
+    const bridge = row.value_bridge.map((part: any, index: number) => {
+      const start = part.factor === undefined ? 0 : running;
+      running = part.factor === undefined ? part.value : running * part.factor;
+      return { name: copy.bridgeSteps[index], start, end: running, value: running };
+    });
+    const top = Math.max(1, ...bridge.flatMap((part: any) => [part.start, part.end]));
+    const bridgeY = (v: number) => 130 - 105 * Math.log1p(v) / Math.log1p(top);
+    bridge.forEach((part: any, index: number) => {
+      const x = 12 + index * 536 / bridge.length, y = Math.min(bridgeY(part.start), bridgeY(part.end));
+      line(x, bridgeY(0), x + 30, bridgeY(0));
+      rect(x, y, 30, Math.max(2, Math.abs(bridgeY(part.start) - bridgeY(part.end))), index === bridge.length - 1 ? '#43bce3' : part.end >= part.start ? '#39a77c' : '#df7b6b');
+      text(x + 15, Math.max(12, y - 4), money(part.value)); text(x + 15, 155, part.name);
+    });
+    finish('bridge', 560, 174, bridge.map((part: any) => [part.name, part.value]));
+    const nearest = row.farm.nearest_priced.map((p: any) => universe.find(q => q.slug === p.slug));
+    const c = value.coefficients, fitted = (x: number) => c.a + c.b * x + (c.categoryEffects[row.category] || 0) + (c.growth || 0) * (row.change_7d || 0);
+    const xs = peers.map(p => log(p.tvl_usd)).concat(log(tv)), lo = Math.min(...xs), hi = Math.max(...xs), band = log(value.typicalMiss.loo.fitted);
+    const ys = peers.map(p => log(p.mcap_usd)).concat(fitted(lo) - band, fitted(hi) + band), min = Math.min(...ys), max = Math.max(...ys);
+    const curveX = (v: number) => 42 + 500 * (v - lo) / (hi - lo || 1), curveY = (v: number) => 152 - 132 * (v - min) / (max - min || 1);
+    line(42, 152, 542, 152); line(42, 20, 42, 152);
+    add('polygon', { points: [[lo, -band], [hi, -band], [hi, band], [lo, band]].map(([a, b]) => [curveX(a), curveY(fitted(a) + b)].join(',')).join(' '), fill: '#b8dfcf', opacity: .5 });
+    line(curveX(lo), curveY(fitted(lo)), curveX(hi), curveY(fitted(hi)));
+    peers.forEach(p => add('circle', { cx: curveX(log(p.tvl_usd)), cy: curveY(log(p.mcap_usd)), r: 2.6, fill: '#899d91' }));
+    nearest.slice(0, 5).forEach((p: any, index: number) => { line(curveX(log(p.tvl_usd)), curveY(log(p.mcap_usd)), 330, 18 + 18 * index); text(334, 18 + 18 * index, p.name, 'start'); });
+    text(curveX(log(tv)), curveY(fitted(log(tv))) + 5, '★'); text(280, 188, 'log TVL → / log market cap ↑');
+    finish('curve', 560, 194, peerTable);
+    const inputs: Record<string, number> = { Intercept: 1, 'Log TVL': log(tv), ['Category: ' + row.category]: 1, '7-day growth': row.change_7d || 0 };
+    const sensitivity = evidence.coefficients.filter((c: any) => c.term in inputs).map((c: any) => ({ name: c.term, delta: Math.abs(c.se * inputs[c.term]) })).sort((a: any, b: any) => b.delta - a.delta).map((c: any) => ({ ...c, low: iv * Math.exp(-c.delta), high: iv * Math.exp(c.delta) }));
+    const sensitivityMax = Math.max(...sensitivity.map((part: any) => part.high), 1), sensitivityX = (v: number) => 180 + 360 * v / sensitivityMax;
+    sensitivity.forEach((part: any, index: number) => { const y = 20 + index * 32; text(4, y + 4, part.name, 'start'); rect(sensitivityX(part.low), y - 7, Math.max(2, sensitivityX(part.high) - sensitivityX(part.low)), 14, '#72bd9e'); line(sensitivityX(iv), y - 10, sensitivityX(iv), y + 10); });
+    finish('tornado', 560, 42 + sensitivity.length * 32, sensitivity.map((part: any) => [part.name, part.low, part.high]));
+    const ratioMax = Math.max(...nearest.map((p: any) => p.mcap_usd / p.tvl_usd), 1);
+    nearest.forEach((p: any, index: number) => { const y = 20 + index * 26; text(4, y, p.name, 'start'); rect(300, y - 12, p.mcap_usd / p.tvl_usd / ratioMax * 240, 15, '#72bd9e'); });
+    finish('peers', 560, nearest.length * 26 + 18, nearest.map((p: any) => [p.name + ' / ' + p.category, p.tvl_usd, p.mcap_usd, p.mcap_usd / p.tvl_usd, log(p.mcap_usd / evidence.predictions.find((v: any) => v.slug === p.slug).predicted)]));
+    bins.forEach((v, index) => rect(8 + index * 53, 46 - v / Math.max(...bins, 1) * 40, 47, v / Math.max(...bins, 1) * 40, '#72bd9e'));
+    finish('ages', 560, 54, bins.map((v, index) => [index === 9 ? '≥4.5' : `${index / 2}–${(index + 1) / 2}`, v]));
+    const effects = row.farm.odds_effects || [], effectMax = Math.max(...effects.map((p: any) => Math.abs(p.value)), .01);
+    line(310, 6, 310, effects.length * 26 + 10);
+    effects.forEach((p: any, index: number) => { const y = 24 + index * 26, w = Math.abs(p.value) / effectMax * 210; text(4, y, p.term, 'start'); rect(p.value < 0 ? 310 - w : 310, y - 12, w, 15, p.value < 0 ? '#df7b6b' : '#39a77c'); });
+    finish('effects', 560, 32 + effects.length * 26, effects.map((p: any) => [p.term, p.value]));
+  }
+  return { nodes, tables, rows };
+}
