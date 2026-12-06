@@ -1,75 +1,43 @@
-window.createProtocolDetail=function(e,t){"use strict"
-;const{el:a,fmt:n,data:o,rows:s,svg:r,add:i}=t,l=o.universe,c=l.find(t=>t.slug===e.slug),d=e.farm,p=e.implied_range,u=e.no_token_age_years,h=o.value_diagnostics,g=h.coefficients,m=new Set(h.excludedPeers.map(e=>e.slug)),_=l.filter(e=>"priced-peer"===e.lane&&!m.has(e.slug)),v=Math.log,f=e=>/^(priced-peer|token-recorded)$/.test(e.lane),$=e=>e.listed_at?(Date.parse(o.as_of)-Date.parse(e.listed_at))/315576e5:null,b=t=>Math.abs(v(t.tvl_usd/e.tvl_usd))+(t.category===e.category?0:1.5)+(t.chains.some(t=>e.chains.includes(t))?0:.5),x=(e,t)=>e.slice().sort((e,t)=>b(e)-b(t)||e.slug.localeCompare(t.slug,"en")).slice(0,t),y=(e,t,n="")=>a(e,{
-t:t,c:n}),k=e=>y("p",e,"tiny"),E=(e,...t)=>a("div",{c:e},...t),w=(e,t,n)=>a("section",{c:"dsec d-"+n},y("h3",e),t),M=(e,t,a)=>r("svg",{
-v:`0 0 ${e} ${t}`,r:"img",a:a}),S=(e,t,a,n,o="middle")=>i(e,"text",{x:t,y:a,"text-anchor":o},n),A=(e,t,a,n,o,s)=>i(e,"rect",{x:t,y:a,width:n,height:o,
-fill:s,rx:2}),R=(e,t,a,n,o)=>i(e,"line",{x1:t,y1:a,x2:n,y2:o,s:"#a8bbb0"
-}),C=d.rank_histogram,T=Math.max(...C.map(e=>e.count),1),L=E("rh",C.map(e=>a("i",{l:`Rank ${e.rank}:${e.count} refits`,
-z:`height:${Math.max(2,e.count/T*28)}px`})));function F(e,t,a,o){
-const s=M(a,156,o),r=e.flatMap(e=>[e.start,e.end]),i=Math.min(0,...r),l=Math.max(1,...r),c=a/e.length,d=e=>119-90*(t?Math.log1p(e)/Math.log1p(l):(e-i)/(l-i))
-;return R(s,4,d(0),a-4,d(0)),e.forEach((t,a)=>{const o=a*c+12,r=Math.min(d(t.start),d(t.end));a&&R(s,o-c+30,d(e[a-1].end),o,d(e[a-1].end)),
-A(s,o,r,30,Math.max(2,Math.abs(d(t.start)-d(t.end))),a===e.length-1?"#43bce3":t.end>=t.start?"#39a77c":"#df7b6b"),
-S(s,o+15,Math.max(11,r-4),n(t.value)),S(s,o+15,137,t.name)}),E("",s,k(o))}const I=l.filter(t=>{const a=$(t)
-;return null!==a&&"excluded"!==t.lane&&Math.abs(v(t.tvl_usd/e.tvl_usd))<.75&&Math.abs(a-(u||0))<1.5
-}),N=I.length?I.filter(f).length/I.length:0,P=e.risk_flags.map(e=>E("rf",y("b","◇"),y("span",e.replace(/_/g," ")),y("i","Observed")))
-;["Parent token link","Historical TVL volatility"].forEach(e=>P.push(E("rf mf",y("b","◇"),y("span",e),y("i","Not in snapshot"))))
-;const V=x(_,8),D=Math.max(...V.map(e=>e.mcap_usd)),z=E("peer-list",V.map(e=>E("pw",y("b",e.name),y("span",`${e.category} · TVL ${n(e.tvl_usd)} · mcap ${n(e.mcap_usd)} · LOO log residual ${v(e.mcap_usd/o.evidence.predictions.find(t=>t.slug===e.slug).predicted).toFixed(2)}`),a("i",{
-z:`width:${e.mcap_usd/D*100}%`
-}))),k("Distance: |ln TVL ratio| + 1.5 category mismatch + 0.5 chain mismatch. LOO errors, not calibration errors.")),O=x(l.filter(t=>/^(watchlist|early|off-list)$/.test(t.lane)&&t.slug!==e.slug),5),U=E("si",O.map(e=>a("button",{
-type:"button",c:"sc",o:()=>t.open(e.slug)
-},y("b",e.name),y("span",`${e.category} · ${n(e.tvl_usd)} · ${null===$(e)?"age n/a":$(e).toFixed(1)+"y"}`)))),{lane:H,reason:W,...j}=c
-;let G=2166136261;for(const e of JSON.stringify(j))G=Math.imul(G^e.charCodeAt(0),16777619)
-;const K=E("rd",k(`Source ${o.source} · ${o.as_of} · model ${o.model_version}`),k("Row FNV-1a:"+(G>>>0).toString(16).padStart(8,"0")),y("pre",JSON.stringify(j,null,2))),nav=t.visible.some(r=>r.slug===e.slug)?t.visible:s,index=nav.findIndex(r=>r.slug===e.slug),B=nav[index-1],J=nav[index+1],X=(e,n)=>a("button",{
-c:"tb",t:n,o:()=>{e&&t.open(e.slug)}}),Y=E("dn",X(B,"← "+(B?.name||"Top")),a("button",{c:"close",type:"button",t:"Close",o:t.close
-}),X(J,(J?.name||"End")+" →")),Z=a("header",{c:"dh"},E("",y("p",`RANK ${e.rank} / ${s.length} · ${e.tier}`,"eyebrow"),a("h2",{id:"detail-title",
-t:e.name
-}),y("p",`${e.category} · ${e.chains.join(",")} · Rank range ${e.rank_range.join("–")} across ${o.bootstrap.replicates} refits`,"sub"),L),Y),q=y("p",`TVL ${n(e.tvl_usd)} · 7d ${null===e.change_7d?"n/a":e.change_7d.toFixed(1)+"%"} · listed ${c.listed_at||"n/a"} · listing age ${null===u?"unknown":u.toFixed(1)+" years"}. No launch dates; snapshot-conditional bands and ranks.`,"df"),Q=E("vf",y("b",n(e.implied_value_usd)),function(){
-const t=M(440,58,"Implied value:outer 80%,inner 50%"),a=p.p10,o=Math.max(a+1,p.p90),s=e=>12+416*(e-a)/(o-a);return A(t,12,15,416,25,"#e6eee9"),
-A(t,s(p.p25),15,Math.max(1,s(p.p75)-s(p.p25)),25,"#72bd9e"),i(t,"line",{x1:s(e.implied_value_usd),x2:s(e.implied_value_usd),y1:8,y2:47,s:"#123d2c",
-"stroke-width":3}),S(t,12,55,n(a),"start"),S(t,428,55,n(o),"end"),t}(),k(`TVL × multiple × odds · P25 ${n(p.p25)} · P75 ${n(p.p75)}`)),ee={
-WAIT:"7-day TVL crosses the exit rule.",SKIP:"Reward < costs.",FARM:"Clears net threshold."
-}[d.verdict]||"Positive net; below hourly threshold.",te=E("vx",y("span",d.verdict,"verdict "+d.verdict.toLowerCase()),y("b",`${n(d.net_usd)} net · ${n(d.net_per_hour)}/h`),k(ee),k(`${n(d.scenario.capital_usd)} capital · ${d.scenario.horizon_weeks} weeks · ${(100*d.scenario.drop_share).toFixed(1)}% drop`)),ae=s.filter(e=>e.no_token_age_years>=3).sort((e,t)=>t.tvl_usd-e.tvl_usd)[0],ne=w("WHY IT MIGHT NEVER LAUNCH",E("counter-case",y("b",(100*o.odds_diagnostics.event_rate).toFixed(1)+"% snapshot cohort token rate"),y("span"," overall; size/age matched share:"+(100*N).toFixed(0)+"%."),y("p",ae?`${ae.name} has no token after ${ae.no_token_age_years.toFixed(1)} listing-age years at ${n(ae.tvl_usd)} TVL.`:"No older comparison."),y("b","A token may never launch.","hl")),"counter"),oe=[["IMPLIED VALUE",Q,"value"],["VALUE BRIDGE",function(){
-let t=e.tvl_usd;const a=["TVL","base","size","category","growth","if-launch","odds","implied"];return F(e.value_bridge.map((e,n)=>{
-const o=void 0===e.factor?0:t;return t=void 0===e.factor?e.value:t*e.factor,{start:o,end:t,value:t,name:a[n]}
-}),!0,560,"Fitted · log USD.")}(),"bridge"],["SIZE CURVE",function(){
-const t=M(560,188,"Log TVL / mcap:peers,fit,miss band,target"),a=_.map(e=>v(e.tvl_usd)).concat(v(e.tvl_usd)),n=Math.min(...a),o=Math.max(...a),s=e=>42+(e-n)/(o-n||1)*500,r=t=>g.a+g.b*t+(g.categoryEffects[e.category]||0)+(g.growth||0)*(e.change_7d||0),l=v(h.typicalMiss.loo.fitted),c=_.map(e=>v(e.mcap_usd))
-;c.push(r(n)-l,r(o)+l);const d=Math.min(...c),p=Math.max(...c),u=e=>154-(e-d)/(p-d||1)*130,m=(e,t)=>`${s(e)},${u(r(e)+t)}`;return R(t,42,154,542,154),
-R(t,42,20,42,154),i(t,"polygon",{points:[m(n,-l),m(o,-l),m(o,l),m(n,l)].join(" "),f:"#b8dfcf",opacity:.42}),i(t,"polyline",{
-points:[m(n,0),m(o,0)].join(" "),f:"none",s:"#167a58","stroke-width":2}),_.forEach(e=>i(t,"circle",{cx:s(v(e.tvl_usd)),cy:u(v(e.mcap_usd)),r:2.6,
-f:"#899d91",opacity:.7})),x(_,5).forEach((e,a)=>{R(t,s(v(e.tvl_usd)),u(v(e.mcap_usd)),330,20+18*a);S(t,334,20+18*a,e.name.slice(0,20),"start")}),i(t,"text",{
-x:s(v(e.tvl_usd)),y:u(r(v(e.tvl_usd)))+5,z:"fill:#bb5d40;font-size:18px"},"★"),S(t,292,181,"log TVL"),S(t,8,82,"log value"),
-E("",t,k(`${_.length} peers · category fit · miss ×${h.typicalMiss.loo.fitted.toFixed(2)}. Not a confidence interval.`))
-}(),"curve"],["LAUNCH ODDS",function(){const t=100*e.token_odds,n=Array(10).fill(0);l.filter(f).forEach(e=>{const t=$(e)
-;null!==t&&n[Math.min(9,Math.floor(2*t))]++});const o=Math.max(...n,1),s=n.map((e,t)=>a("i",{
-l:`${9===t?"≥4.5":t/2+"–"+(t+1)/2} listing-age years:${e}`,z:`height:${Math.max(2,e/o*24)}px`}));return E("odds-grid",a("div",{c:"og",z:"--odds:"+t+"%"
-},y("b",t.toFixed(1)+"%"),y("span","conditional odds")),E("ots",d.odds_contributions.map(e=>E("",y("b",e.term),y("small"," "+e.value)))),E("ab",s),k(`${(100*N).toFixed(0)}% of ${I.length} size/age peers:token recorded.`),k("Listing ages, not launch dates."))
-}(),"launch"],["SENSITIVITY · ±1 S.E.",function(){
-const inputs={Intercept:1,"Log TVL":v(e.tvl_usd),["Category: "+e.category]:1,"7-day growth":e.change_7d||0};
-return E("tornado",o.evidence.coefficients.filter(c=>c.term in inputs).map(c=>{
-const delta=Math.abs(c.se*inputs[c.term]);
-return E("pw",y("b",c.term),y("span",`${n(e.implied_value_usd*Math.exp(-delta))} – ${n(e.implied_value_usd*Math.exp(delta))}`));
-}),k("±1 bootstrap s.e.; other terms and odds fixed; covariance ignored."));
-}(),"sensitivity"],["FARM VERDICT · SCENARIO",te,"verdict"],["COST WATERFALL",function(){
-const e=d.costs,t=[["Drop",d.expected_drop_usd],["Gas",-e.gas_in_usd-e.gas_out_usd],["Bridge",-e.bridge_usd],["Slip",-e.slippage_usd],["T-bill",-d.opportunity_usd],["Risk",-d.risk_haircut_usd],["Net",d.net_usd]]
-;let a=0;return F(t.map(([e,t],n)=>{const o=6===n?0:a;return a=6===n?t:a+t,{name:e,value:t,start:o,end:a}
-}),!1,470,"Drop = fit × share; costs assumed.")}(),"cost"],["CAPITAL × DROP SHARE",function(){
-const o=t.scenario(),s=e=>[...new Set(e)].sort((e,t)=>e-t),r=s([500,1e3,2500,5e3,1e4,25e3,5e4,1e5,5e5,o.capital_usd]),i=s([0,3,5,7,10,15,25,50,100,o.drop_share]),l=i.map(a=>r.map(n=>t.preview(e,n,a))),c=a("div",{
-c:"hg",z:"--cols:"+r.length},y("span","Drop ↓ / Capital →","hlb"),r.map(e=>y("b",n(e),"hh")));i.forEach((e,s)=>{c.appendChild(y("b",e+"%","hh")),
-r.forEach((r,i)=>{const d=l[s][i],p=d.net_usd>0,u=r===o.capital_usd&&e===o.drop_share,h=s>0&&l[s-1][i].net_usd>0!==p||i>0&&l[s][i-1].net_usd>0!==p
-;c.appendChild(a("button",{type:"button",c:"hc "+(p?"positive":"negative")+(u?" here":"")+(h?" contour":""),"data-capital":r,"data-drop":e,
-l:`${n(r)} capital · ${e}% drop · ${n(d.net_usd)} net · ${d.verdict}`,a:`Set capital ${n(r)} and drop share ${e} percent`,t:u?"●":h?"◇":"",
-o:()=>t.setScenario(r,e)}))})})
-;const p=d.break_even_drop_share_found?`Break-even drop ${(100*d.break_even_drop_share).toFixed(1)}% at ${n(o.capital_usd)}.`:"No break-even at ≤100%."
-;return E("hw",c,k("● active · ◇ break-even · click to recompute. "+p))
-}(),"heat"],[`FARM PLAN · ${e.farm_plan.length} STEPS / ${d.scenario.horizon_weeks} WEEKS`,function(){
-const t=window.farmPlan(e),o=d.scenario.horizon_weeks,s="radar-plan-"+e.slug,r=E("gantt",t.map((e,t)=>{let r=!1;try{r="1"===localStorage.getItem(s+"-"+t)
-}catch{}const i=a("input",{type:"checkbox",checked:r?"checked":null,a:"Complete "+e.action});return i.addEventListener("change",()=>{try{
-localStorage.setItem(s+"-"+t,i.checked?"1":"0")}catch{}}),E("g-row",i,y("span","W"+e.week,"week"),E("g-track",a("i",{
-z:`left:${Math.min(94,e.week/o*100)}%`
-})),E("g-copy",y("b",e.action),y("small",`${n(e.cost_usd)} · ${e.minutes} min · Gate:${e.gate}`)),y("p",e.why,"tiny g-why"))})),i=a("span",{c:"tiny",
-"aria-live":"polite"}),l=(e,t)=>a("button",{c:"tb",t:e,o:t}),c=l("Export .ics",()=>{window.exportPlan(e),i.textContent="Calendar exported."
-}),p=l("Copy checklist",()=>{const e=t.map(e=>`- [ ] W${e.week} ${e.action} — ${e.why} ($${e.cost_usd},${e.minutes} min; gate:${e.gate})`).join("\n")
-;navigator.clipboard?.writeText?navigator.clipboard.writeText(e).then(()=>i.textContent="Checklist copied.",()=>i.textContent=e):i.textContent=e})
-;return E("",r,E("pa",c,p,i))
-}(),"gantt"],["EXIT RULES & RISK FLAGS",E("risk-list",P),"flags"],["NEAREST PRICED PEERS",z,"nearest"],["SIMILAR PRE-TOKEN PEERS",U,"similar"],["RAW DATA & PROVENANCE",K,"provenance"]]
-;return a("dialog",{c:"dv",r:"dialog","aria-modal":"true","aria-labelledby":"detail-title","data-slug":e.slug
-},Z,q,oe.map(([e,t,a],n)=>w(`D${n+2} · ${e}`,t,a)),ne)};
+window.createProtocolDetail=function(R,t){"use strict";
+const {el:a,fmt:n,data:o,rows:S,svg:r,add:i}=t,U=o.universe,q=U.find(p=>p.slug===R.slug),f=R.farm,V=o.value_diagnostics,E=o.evidence,log=Math.log;
+const tv=R.tvl_usd,iv=R.implied_value_usd,fs=f.scenario,slug=R.slug;
+const T=(tag,value,c)=>a(tag,{t:value,c}),B=(c,...nodes)=>a("div",{c},...nodes),N=s=>T("p",s,"tiny"),K=(s,fn)=>a("button",{c:"tb",t:s,o:fn});
+const age=p=>p.listed_at?(Date.parse(o.as_of)-Date.parse(p.listed_at))/315576e5:null,ee=U.filter(p=>p.lane!=="excluded"),Z=items=>items.map(({slug,distance:d})=>({p:U.find(p=>p.slug===slug),d})),PP=U.filter(p=>p.lane==="priced-peer"&&!V.excludedPeers.some(x=>x.slug===p.slug)),rr=Z(f.nearest_priced);
+const A=(heads,values)=>a("table",null,a("thead",null,a("tr",null,heads.map(h=>T("th",h)))),a("tbody",null,values.map(r=>a("tr",null,r.map(v=>T("td",v))))));
+const C=(w,h)=>r("svg",{v:`0 0 ${w} ${h}`,r:"img"}),I=(s,x,y,X,Y)=>i(s,"line",{x1:x,y1:y,x2:X,y2:Y,s:"#899d92"}),J=(s,x,y,w,h,c)=>i(s,"rect",{x,y,w,h,f:c}),F=(s,x,y,v,anchor="middle")=>i(s,"text",{x,y,"text-anchor":anchor},v);
+const H=(s,cc,heads,values)=>(s.setAttribute("aria-label",cc),a("figure",null,s,a("figcaption",null,N(cc)),a("details",null,T("summary","Chart data table"),A(heads,values))));
+function W(items,logged,cc){
+ const s=C(560,174),all=items.flatMap(p=>[p.start,p.end]),lo=Math.min(0,...all),hi=Math.max(1,...all),scale=v=>130-105*(logged?Math.log1p(v)/Math.log1p(hi):(v-lo)/(hi-lo));
+ items.forEach((p,i)=>{const x=12+i*536/items.length,y=Math.min(scale(p.start),scale(p.end));I(s,x,scale(0),x+30,scale(0));J(s,x,y,30,Math.max(2,Math.abs(scale(p.start)-scale(p.end))),i===items.length-1?"#43bce3":p.end>=p.start?"#39a77c":"#df7b6b");F(s,x+15,Math.max(12,y-4),n(p.value));F(s,x+15,155,p.name)});
+ return H(s,cc,["Step","Value"],items.map(p=>[p.name,n(p.value)]));
+}
+const p=R.implied_range,range=C(440,66),scale=v=>12+416*(v-p.p10)/(p.p90-p.p10||1);
+J(range,12,15,416,25,"#d6e5dd");J(range,scale(p.p25),15,Math.max(1,scale(p.p75)-scale(p.p25)),25,"#72bd9e");I(range,scale(iv),8,scale(iv),48);F(range,12,61,n(p.p10),"start");F(range,428,61,n(p.p90),"end");
+const value=B("vf",T("b",n(iv)),H(range,"Outer P10–P90, inner P25–P75; marker: TVL × fitted multiple × token odds.",["Quantile","Value"],Object.entries(p).map(([q,v])=>[q,n(v)])));
+let run=tv;
+const bridge=W(R.value_bridge.map((p,i)=>{const start=p.factor===undefined?0:run;run=p.factor===undefined?p.value:run*p.factor;return{name:["TVL","base","size","category","growth","if-launch","odds","implied"][i],start,end:run,value:run}}),true,"Fitted value bridge, log USD; listing-age odds.");
+const curve=(()=>{const g=V.coefficients,fit=x=>g.a+g.b*x+(g.categoryEffects[R.category]||0)+(g.growth||0)*(R.change_7d||0),xs=PP.map(p=>log(p.tvl_usd)).concat(log(tv)),lo=Math.min(...xs),hi=Math.max(...xs),band=log(V.typicalMiss.loo.fitted),ys=PP.map(p=>log(p.mcap_usd)).concat(fit(lo)-band,fit(hi)+band),min=Math.min(...ys),max=Math.max(...ys),x=v=>42+500*(v-lo)/(hi-lo||1),y=v=>152-132*(v-min)/(max-min||1),s=C(560,194);
+ I(s,42,152,542,152);I(s,42,20,42,152);i(s,"polygon",{points:[[lo,-band],[hi,-band],[hi,band],[lo,band]].map(([a,b])=>[x(a),y(fit(a)+b)].join(",")).join(" "),f:"#b8dfcf",opacity:.5});I(s,x(lo),y(fit(lo)),x(hi),y(fit(hi)));PP.forEach(p=>i(s,"circle",{cx:x(log(p.tvl_usd)),cy:y(log(p.mcap_usd)),r:2.6,f:"#899d91"}));rr.slice(0,5).forEach(({p},i)=>{I(s,x(log(p.tvl_usd)),y(log(p.mcap_usd)),330,18+18*i);F(s,334,18+18*i,p.name,"start")});F(s,x(log(tv)),y(fit(log(tv)))+5,"★");F(s,280,188,"log TVL → / log market cap ↑");
+ return H(s,`${PP.length} fitting peers. Typical LOO miss ×${V.typicalMiss.loo.fitted.toFixed(2)}; not a confidence interval.`,["Peer","TVL","Market cap"],PP.map(p=>[p.name,n(p.tvl_usd),n(p.mcap_usd)]));})();
+const mm=ee.filter(p=>age(p)!==null&&Math.abs(log(p.tvl_usd/tv))<.75&&Math.abs(age(p)-(R.no_token_age_years||0))<1.5),rec=p=>/^(priced-peer|token-recorded)$/.test(p.lane),rate=mm.filter(rec).length/(mm.length||1);
+const bins=Array(10).fill(0);U.filter(rec).forEach(p=>{const v=age(p);if(v!==null)bins[Math.min(9,v*2|0)]++});
+const ages=H(B("ab",bins.map((v,j)=>a("i",{z:`height:${Math.max(2,24*v/Math.max(...bins,1))}px`,l:`${j/2}y: ${v}`}))),"Token-recorded listing-age histogram; listing age is not launch timing.",["Listing-age years","Count"],bins.map((v,j)=>[j===9?"≥4.5":`${j/2}–${(j+1)/2}`,v]));
+const odds=B("odds-grid",B("og",T("b",(100*R.token_odds).toFixed(1)+"%"),T("span","conditional odds")),A(["Input","Value","Interpretation"],f.odds_contributions.map(p=>[p.term,p.value,p.direction])),ages,N(`${(rate*100).toFixed(0)}% of ${mm.length} size/age peers have a recorded token. Listing ages, not launch dates.`));
+const ip={Intercept:1,"Log TVL":log(tv),["Category: "+R.category]:1,"7-day growth":R.change_7d||0},sn=E.coefficients.filter(c=>c.term in ip).map(c=>({name:c.term,delta:Math.abs(c.se*ip[c.term])})).sort((a,b)=>b.delta-a.delta).map(c=>({...c,low:iv*Math.exp(-c.delta),high:iv*Math.exp(c.delta)}));
+const tn=(()=>{const s=C(560,42+sn.length*32),max=Math.max(...sn.map(p=>p.high),1),x=v=>180+360*v/max;sn.forEach((p,i)=>{const y=20+i*32;F(s,4,y+4,p.name,"start");J(s,x(p.low),y-7,Math.max(2,x(p.high)-x(p.low)),14,"#72bd9e");I(s,x(iv),y-10,x(iv),y+10)});return H(s,"Coefficient ±1 bootstrap s.e.; largest first; odds fixed, covariance ignored.",["Coefficient","Minus s.e.","Plus s.e."],sn.map(p=>[p.name,n(p.low),n(p.high)]))})();
+const verdict=B("vx",T("span",f.verdict,"verdict "+f.verdict.toLowerCase()),T("b",`${n(f.net_usd)} net · ${n(f.net_per_hour)}/h`),N({WAIT:"TVL crossed the exit rule.",SKIP:"Reward is below costs.",FARM:"Net clears your hourly threshold.",WATCH:"Positive net, below hourly threshold."}[f.verdict]),N(`${n(fs.capital_usd)} capital · ${fs.horizon_weeks} weeks · ${(fs.drop_share*100).toFixed(1)}% drop; costs and risk assumed.`));
+let total=0;const costs=W([["Drop",f.expected_drop_usd],["Gas",-f.costs.gas_in_usd-f.costs.gas_out_usd],["Bridge",-f.costs.bridge_usd],["Slip",-f.costs.slippage_usd],["T-bill",-f.opportunity_usd],["Risk",-f.risk_haircut_usd],["Net",f.net_usd]].map(([name,value],i)=>{const start=i===6?0:total;total=i===6?value:total+value;return{name,value,start,end:total}}),false,"Drop less assumed fees, opportunity cost and risk; linear USD.");
+const heat=(()=>{const sc=t.scenario(),unique=a=>[...new Set(a)].sort((a,b)=>a-b),cap=unique([500,2500,5000,25000,100000,500000,sc.capital_usd]),drop=unique([0,3,7,15,50,100,sc.drop_share]),vals=drop.map(d=>cap.map(c=>t.preview(R,c,d))),grid=B("hg",T("b","Drop ↓ / Capital →"),cap.map(c=>T("b",n(c))));grid.style.setProperty("--cols",cap.length);drop.forEach((d,j)=>{grid.append(T("b",d+"%"));cap.forEach((c,i)=>{const v=vals[j][i],on=c===sc.capital_usd&&d===sc.drop_share,contour=j>0&&(vals[j-1][i].net_usd>0)!==(v.net_usd>0)||i>0&&(vals[j][i-1].net_usd>0)!==(v.net_usd>0);grid.append(a("button",{c:"hc "+(v.net_usd>0?"positive":"negative")+(on?" here":"")+(contour?" contour":""),t:on?"●":contour?"◇":"",a:`${n(c)} capital, ${d}% drop, ${n(v.net_usd)} net, ${v.verdict}`,o:()=>t.setScenario(c,d)}))})});return B("hw",grid,N("● active · ◇ break-even boundary · select to recompute."),N(f.break_even_drop_share_found?`Break-even drop ${(f.break_even_drop_share*100).toFixed(1)}%.`:"No break-even at ≤100% drop share."))})();
+const plan=window.farmPlan(R),msg=a("span",{"aria-live":"polite",c:"tiny"}),gantt=B("gantt",plan.map((p,i)=>{const key=`radar-plan-${slug}-${i}`;let ckd=false;try{ckd=localStorage.getItem(key)==="1"}catch{}const ck=a("input",{type:"checkbox",checked:ckd?"":null,a:"Complete "+p.action,g:e=>{try{localStorage.setItem(key,e.target.checked?"1":"0")}catch{}}});return B("g-row",ck,T("span","W"+p.week,"week"),B("g-track",a("i",{z:`left:${Math.min(94,p.week/fs.horizon_weeks*100)}%`})),B("g-copy",T("b",p.action),T("small",`${n(p.cost_usd)} · ${p.minutes} min · Gate: ${p.gate}`)),T("p",p.why,"tiny g-why"))}));
+const farm=B("",gantt,B("pa",K("Export .ics",()=>{window.exportPlan(R);msg.textContent="Calendar exported."}),K("Copy checklist",()=>{const s=plan.map(p=>`- [ ] W${p.week} ${p.action} — ${p.why} (${n(p.cost_usd)}, ${p.minutes} min; gate: ${p.gate})`).join("\n");msg.textContent=s;navigator.clipboard?.writeText(s).then(()=>msg.textContent="Checklist copied.").catch(()=>{})}),msg));
+const flags=B("risk-list",R.risk_flags.map(s=>B("rf",T("b","◇"),T("span",s.replaceAll("_"," ")),T("i","Observed"))),["Parent token link","Historical TVL volatility"].map(s=>B("rf mf",T("span",s),T("i","Not in snapshot"))));
+const metric=E.peer_distance;
+const pc=B("peer-list",A(["Peer / category","TVL","Cap","Cap/TVL","LOO log residual"],rr.map(({p})=>[p.name+" / "+p.category,n(p.tvl_usd),n(p.mcap_usd),(p.mcap_usd/p.tvl_usd).toFixed(3),log(p.mcap_usd/E.predictions.find(v=>v.slug===p.slug).predicted).toFixed(3)])),N(metric));
+const sim=B("si",Z(f.similar_pre_token).map(({p,d})=>a("button",{c:"sc",o:()=>t.open(p.slug)},T("b",p.name),T("span",`${p.category} · ${n(p.tvl_usd)} · distance ${d.toFixed(2)}`))),N(metric));
+const pr=B("rd",N(`Source ${o.source} · ${o.as_of} · model ${o.model_version} · run SHA-256 ${o.run_hash}`),T("pre",JSON.stringify(q,null,2)));
+const vs=t.visible.some(p=>p.slug===slug)?t.visible:S,index=vs.findIndex(p=>p.slug===slug),nav=B("dn",K("← "+(vs[index-1]?.name||"Top"),()=>vs[index-1]&&t.open(vs[index-1].slug)),a("button",{c:"close",t:"Close",o:t.close}),K((vs[index+1]?.name||"End")+" →",()=>vs[index+1]&&t.open(vs[index+1].slug)));
+const hh=B("rh",f.rank_histogram.map(p=>a("i",{l:`Rank ${p.rank}: ${p.count} refits`,z:`height:${Math.max(2,28*p.count/Math.max(...f.rank_histogram.map(p=>p.count),1))}px`}))),head=a("header",{c:"dh"},B("",K(`Board / ${R.tier} / ${R.category}`,t.close),T("p",`RANK ${R.rank} / ${S.length}` ,"eyebrow"),a("h2",{id:"detail-title",c:"pn",t:R.name}),T("p",`${R.category} · ${R.chains.join(", ")} · rank ${R.rank_range.join("–")} across ${o.bootstrap.replicates} refits`,"sub"),hh),nav);
+const older=S.filter(p=>p.no_token_age_years>=3).sort((a,b)=>b.tvl_usd-a.tvl_usd)[0];
+const mods=[["IMPLIED VALUE",value,"value"],["VALUE BRIDGE",bridge,"bridge"],["SIZE CURVE",curve,"curve"],["LAUNCH ODDS",odds,"launch"],["SENSITIVITY · ±1 S.E.",tn,"sensitivity"],["FARM VERDICT · SCENARIO",verdict,"verdict"],["COST WATERFALL",costs,"cost"],["CAPITAL × DROP SHARE",heat,"heat"],[`FARM PLAN · ${plan.length} STEPS / ${fs.horizon_weeks} WEEKS`,farm,"gantt"],["EXIT RULES & RISK FLAGS",flags,"flags"],["NEAREST PRICED PEERS",pc,"nearest"],["SIMILAR PRE-TOKEN PEERS",sim,"similar"],["RAW DATA & PROVENANCE",pr,"provenance"]];
+return a("dialog",{c:"dv",r:"dialog","aria-modal":"true","aria-labelledby":"detail-title","data-slug":slug},head,T("p",`TVL ${n(tv)} · 7d ${R.change_7d??"n/a"}% · listed ${q.listed_at||"unknown"}. Listing age proxies missing launch dates; bands and ranks are snapshot-conditional.`,"df"),mods.map(([title,node,c],i)=>a("section",{c:"dsec d-"+c},T("h3",`D${i+2} · ${title}`),node)),a("section",{c:"dsec d-counter"},T("h3","WHY IT MIGHT NEVER LAUNCH"),older&&N(`${older.name}: no recorded token after ${older.no_token_age_years.toFixed(1)} listing-age years at ${n(older.tvl_usd)} TVL.`),N(`${(100*o.odds_diagnostics.event_rate).toFixed(1)}% snapshot cohort token rate; ${(100*rate).toFixed(0)}% recorded-token share among size/age peers. A token may never launch. This page never says a token will launch.`)));
+};

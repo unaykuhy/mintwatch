@@ -53,6 +53,33 @@ const fittingPeers = snapshot.protocols
   .filter((protocol) => !fittingExcluded.has(protocol.slug) && classifyProtocols([protocol], watchlist)[0]?.lane === 'priced-peer')
   .toSorted((left, right) => left.slug < right.slug ? -1 : left.slug > right.slug ? 1 : 0);
 
+// Standardized Euclidean distance over observed snapshot features; missing numbers use means.
+const neighbours = classified.filter((row) => row.lane !== 'excluded');
+const categories = [...new Set(neighbours.map((row) => row.category))].sort();
+const chains = [...new Set(neighbours.flatMap((row) => row.chains))].sort();
+const features = [
+  (row: any) => Math.log(Math.max(1, row.tvl_usd)),
+  (row: any) => ageDays(snapshot.as_of, row.listed_at),
+  (row: any) => row.change_7d,
+  (row: any) => row.listed_at === null ? 1 : 0,
+  (row: any) => row.change_7d === null ? 1 : 0,
+  ...categories.map((category) => (row: any) => row.category === category ? 1 : 0),
+  ...chains.map((chain) => (row: any) => row.chains.includes(chain) ? 1 : 0),
+];
+const scales = features.map((get) => {
+  const values = neighbours.map(get).filter((value) => value !== null && Number.isFinite(value)) as number[];
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  const sd = Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / neighbours.length) || 1;
+  return { mean, sd };
+});
+const vectors = new Map(neighbours.map((row) => [row.slug, features.map((get, i) => ((get(row) ?? scales[i]!.mean) - scales[i]!.mean) / scales[i]!.sd)]));
+function nearest(row: any, pool: any[], count: number) {
+  const vector = vectors.get(row.slug)!;
+  return pool.filter((peer) => peer.slug !== row.slug).map((peer) => ({
+    slug: peer.slug,
+    distance: Math.sqrt(vectors.get(peer.slug)!.reduce((sum, value, i) => sum + (value - vector[i]!) ** 2, 0)),
+  })).sort((a, b) => a.distance - b.distance || a.slug.localeCompare(b.slug, 'en')).slice(0, count);
+}
 // Read-only adapters expose existing private diagnostic routines without editing the models.
 // Both adapters execute the same model source used for the board, with imports injected.
 function diagnosticAdapter(file: string, names: string) {
@@ -119,13 +146,17 @@ const evidence = {
     { term: 'Size + category jointly fitted', kept: true, loo: valueModel.diagnostics.growthSelection.looBefore, walk_forward: valueModel.diagnostics.growthSelection.walkForwardBefore },
     { term: 'Add 7-day growth', kept: valueModel.diagnostics.growthSelection.selected, loo: valueModel.diagnostics.growthSelection.looAfter, walk_forward: valueModel.diagnostics.growthSelection.walkForwardAfter },
   ],
+  peer_distance: 'Standardized Euclidean: log TVL, listing age, growth, category and chain indicators; mean-imputed missing numbers plus missingness flags; 614 eligible snapshot protocols; slug ties.',
   limitation: 'Size and category are jointly fitted, not separately selected. Listing year is a chronology proxy; token-launch dates are unavailable. Bootstrap rank ranges vary value fits while holding snapshot token odds fixed.',
 };
+const runPreimage = [snapshotBytes];
 const runHash = createHash('sha256').update(snapshotBytes);
 for (const name of ['classify', 'value-model', 'odds-model', 'conformal', 'bootstrap', 'farm', 'plan']) {
   runHash.update(name).update(readFileSync(join(here, 'src', `${name}.ts`)));
+  runPreimage.push(name, readFileSync(join(here, 'src', `${name}.ts`), 'utf8'));
 }
 runHash.update('evidence-1:LOO-selected-feature;listing-year-walk-forward;bootstrap-sample-sd;missing-category-zero;seed-and-refits-from-rank-model');
+runPreimage.push('evidence-1:LOO-selected-feature;listing-year-walk-forward;bootstrap-sample-sd;missing-category-zero;seed-and-refits-from-rank-model');
 const run_hash = runHash.digest('hex');
 
 interface BoardEntry {
@@ -180,17 +211,11 @@ const staged = candidates.map((protocol) => {
     { step: 'token odds', factor: odds.p_ever },
     { step: 'implied value', value: implied },
   ];
-  const closest = fittingPeers
-    .filter((peer) => peer.slug !== protocol.slug)
-    .map((peer) => ({
-      peer,
-      distance: Math.abs(Math.log(Math.max(1, peer.tvl_usd)) - Math.log(Math.max(1, protocol.tvl_usd)))
-        + (peer.category === protocol.category ? 0 : 1.5)
-        + (peer.chains.some((chain) => protocol.chains.includes(chain)) ? 0 : 0.5),
-    }))
-    .sort((left, right) => left.distance - right.distance || (left.peer.slug < right.peer.slug ? -1 : 1))
-    .slice(0, 5)
-    .map(({ peer }) => peer.name);
+  const nearestPriced = nearest(protocol, fittingPeers, 8);
+  const closest = nearestPriced.slice(0, 5).map(({ slug }) => fittingPeers.find((peer) => peer.slug === slug)!.name);
+  const similarPreToken = nearest(protocol, candidates, 5);
+  const horizonOdds = Array.from({ length: 520 }, (_, index) => [index + 1, oddsModel.evaluateOdds(protocol, index + 1).p_horizon])
+    .filter((pair, index, values) => index === 0 || pair[1] !== values[index - 1]![1]);
   const farmSteps = plan.map((step) => {
     const text = `${step.action} Why: ${step.why} Cost: $${step.cost_usd}. Time: ${step.minutes} minutes. Week ${step.week}. Safety gate: ${step.gate}`;
     return text.length <= 600 ? text : `${text.slice(0, 596)}...`;
@@ -206,6 +231,9 @@ const staged = candidates.map((protocol) => {
     { term: 'Selected fitted terms', value: oddsModel.diagnostics.selected_terms.join(', ') || 'none', direction: 'age-curve estimate' },
   ];
   const farm = {
+    nearest_priced: nearestPriced,
+    similar_pre_token: similarPreToken,
+    horizon_odds: horizonOdds,
     ...farmEvaluation,
     scenario: {
       capital: farmEvaluation.scenario.capital_usd,
@@ -265,12 +293,21 @@ if (issue !== null) {
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'board.json'), `${JSON.stringify({ rows: board })}\n`);
 
+// Browser payload removes only duplicate step strings, then restores the public board shape.
+const browserRows = board.map((row) => ({ ...row, farm_steps: null, farm: { ...row.farm, farm_steps: null } }));
+const verification = {
+  board_sha256: createHash('sha256').update(JSON.stringify(board)).digest('hex'),
+  implied_total: board.reduce((sum, row) => sum + row.implied_value_usd, 0),
+  run_preimage: runPreimage.join(''),
+};
 const radarData = {
   as_of: snapshot.as_of,
   source: snapshot.source,
   floor_usd: snapshot.floor_usd,
   watchlist_size: `${snapshot.watchlist.length} / ${snapshot.watchlist.length}`,
   board_size: board.length,
+  verification,
+  watchlist: snapshot.watchlist,
   model_version: 'fitted-value + cohort-odds + bootstrap-1',
   run_hash,
   evidence,
@@ -280,9 +317,10 @@ const radarData = {
   conformal_predictions: conformal.heldOut,
   bootstrap: { seed: bootstrap.seed, replicates: bootstrap.replicates, mean_rank_spread: bootstrap.meanSpread },
   universe: classified,
-  rows: board,
+  rows: browserRows,
 };
-writeFileSync(join(out, 'data.js'), `window.RADAR=${JSON.stringify(radarData)};\n`);
+const restoreSteps = 'window.RADAR.rows.forEach(r=>{r.farm_steps=r.farm.farm_steps=r.farm_plan.map(s=>{const t=s.action+" Why: "+s.why+" Cost: $"+s.cost_usd+". Time: "+s.minutes+" minutes. Week "+s.week+". Safety gate: "+s.gate;return t.length<=600?t:t.slice(0,596)+"...";});});\n';
+writeFileSync(join(out, 'data.js'), 'window.RADAR=' + JSON.stringify(radarData) + ';' + restoreSteps);
 
 function copyFiles(from: string, to: string): string[] {
   if (!existsSync(from)) return [];
