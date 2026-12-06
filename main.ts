@@ -16,6 +16,7 @@ import toolsCopy from './src/tools-copy.ts';
 import evidenceView from './src/evidence-view.ts';
 import boardView from './src/board-view.ts';
 import detailView from './src/detail-view.ts';
+import viewsCopy from './src/views-copy.ts';
 import { buildValueModel, predictIfLaunchValue } from './src/value-model.ts';
 import { ageDays, boardIssue, parseSnapshot, type BoardRow, type Snapshot } from './lib/model.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
@@ -330,6 +331,7 @@ const ui = {
   evidence: evidenceView(valueModel.diagnostics, oddsModel.diagnostics, evidence, conformal.coverage, conformal.heldOut, bootstrap, board),
   board: boardView(board),
   detailViews: detailView(classified, board, valueModel.diagnostics, evidence, snapshot.as_of, oddsModel.diagnostics.event_rate),
+  views: viewsCopy(board),
   glossary: {
     Brier: 'Mean squared probability error; lower is better.',
     'walk-forward': 'Train on older listing cohorts and test later ones; launch dates are unavailable.',
