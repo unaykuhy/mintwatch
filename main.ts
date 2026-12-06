@@ -157,7 +157,7 @@ const staged = candidates.map((protocol) => {
   const age = ageDays(snapshot.as_of, protocol.listed_at);
   const ageYears = age === null ? null : age / 365.25;
   const implied = Math.max(0, Math.round(value.if_launch_value * odds.p_ever));
-  const range = conformal.range(value.if_launch_value, odds.p_ever);
+  const range = conformal.range(value.if_launch_value, odds.p_ever, protocol);
   const farmEvaluation = evaluateFarm(protocol, ageYears, odds, value.if_launch_value, DEFAULT_FARM_SCENARIO);
   const plan = generateFarmPlan(protocol, DEFAULT_FARM_SCENARIO, ageYears)
     .map((step) => ({ ...step, cost_basis: 'assumption' as const, time_basis: 'assumption' as const }));
@@ -277,6 +277,7 @@ const radarData = {
   value_diagnostics: valueModel.diagnostics,
   odds_diagnostics: oddsModel.diagnostics,
   conformal: conformal.coverage,
+  conformal_predictions: conformal.heldOut,
   bootstrap: { seed: bootstrap.seed, replicates: bootstrap.replicates, mean_rank_spread: bootstrap.meanSpread },
   universe: classified,
   rows: board,
