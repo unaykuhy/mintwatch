@@ -28,7 +28,7 @@ function compare(){
  a.forEach((r,i)=>{const color=["#34d399","#6fa8ff","#f7797d","#b4a6ff"][i];
  L(s,"polygon",{points:fields.map(([,get],i)=>{const v=R.map(get).filter(v=>v!=null),lo=Math.min(...v);return point(i,get(r)==null?0:(get(r)-lo)/(Math.max(...v)-lo||1)).join(",")}).join(" "),f:color,"fill-opacity":.12,s:color});
  L(s,"text",{x:8,y:310+22*i,f:color},r.name)});
- node.append(s,T("p",C.axes),e("table",{c:"exact"},T("caption",C.exact),e("thead",null,e("tr",null,["Metric",...a.map(r=>r.name)].map(v=>T("th",v)))),e("tbody",null,fields.map(([name,get],i)=>e("tr",null,T("th",name),a.map(r=>T("td",get(r)==null?"n/a":[0,3,4].includes(i)?$(get(r)):get(r).toFixed(2))))))));return node;
+ node.append(s,T("p",C.axes),window.mwTable(["Metric",...a.map(r=>r.name)],fields.map(([name,get],i)=>[name,...a.map(r=>get(r)==null?"n/a":[0,3,4].includes(i)?$(get(r)):get(r).toFixed(2))])));return node;
 }
 function palette(){
  document.getElementById("commands")?.remove();

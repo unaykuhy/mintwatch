@@ -1,6 +1,7 @@
 // Build the ranked token-radar board and its static dashboard from one sealed snapshot.
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { classify, classifyProtocols } from './src/classify.ts';
@@ -9,6 +10,12 @@ import { fitConformalModel } from './src/conformal.ts';
 import { evaluateFarm, DEFAULT_FARM_SCENARIO } from './src/farm.ts';
 import { generateFarmPlan, type FarmPlanStep } from './src/plan.ts';
 import { fitOddsModel } from './src/odds-model.ts';
+import heroCopy from './src/hero-copy.ts';
+import detailCopy from './src/detail-copy.ts';
+import toolsCopy from './src/tools-copy.ts';
+import evidenceView from './src/evidence-view.ts';
+import boardView from './src/board-view.ts';
+import detailView from './src/detail-view.ts';
 import { buildValueModel, predictIfLaunchValue } from './src/value-model.ts';
 import { ageDays, boardIssue, parseSnapshot, type BoardRow, type Snapshot } from './lib/model.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
@@ -86,10 +93,25 @@ function diagnosticAdapter(file: string, names: string) {
   const source = stripTypeScriptTypes(readFileSync(join(here, 'src', file), 'utf8'), { mode: 'strip' })
     .replace(/^import [^\n]+\n/gm, '')
     .replace(/^export /gm, '');
-  return new Function('classify', `${source}\nreturn {${names}};`)(classify);
+  return new Function('classify', 'classifyProtocols', `${source}\nreturn {${names}};`)(classify, classifyProtocols);
 }
 const valueChecks = diagnosticAdapter('value-model.ts', 'peersFromProtocols,looFolds,walkForwardFolds,fitHuber,predictLogCap,typicalMiss');
 const rankChecks = diagnosticAdapter('bootstrap.ts', 'cleanPeers,mulberry32,fit');
+const oddsChecks = diagnosticAdapter('odds-model.ts', 'makeCohort,fitLogistic,designRow');
+const oddsCohort = oddsChecks.makeCohort(snapshot.protocols, watchlist);
+const oddsFit = oddsChecks.fitLogistic(oddsCohort, oddsModel.diagnostics.selected_terms);
+function oddsEffects(protocol: any) {
+  const row = oddsCohort.find((peer: any) => peer.slug === protocol.slug)
+    ?? { ...protocol, ageYears: (ageDays(snapshot.as_of, protocol.listed_at) ?? 365.25) / 365.25 };
+  const design = oddsChecks.designRow(row, oddsFit);
+  let index = 1;
+  return oddsFit.terms.map((term: string) => {
+    const width = term === 'category' ? (oddsFit.categories.get(term)?.length ?? 0) : 1;
+    let value = 0;
+    for (let k = 0; k < width; k++, index++) value += design[index] * oddsFit.coefficients[index];
+    return { term, value };
+  });
+}
 const diagnosticPeers = valueChecks.peersFromProtocols(snapshot.protocols, watchlist).peers;
 const selectedFeature = valueModel.useGrowth ? 'growth' : 'none';
 function heldOutPredictions(folds: any[]) {
@@ -231,6 +253,7 @@ const staged = candidates.map((protocol) => {
     { term: 'Selected fitted terms', value: oddsModel.diagnostics.selected_terms.join(', ') || 'none', direction: 'age-curve estimate' },
   ];
   const farm = {
+    odds_effects: oddsEffects(protocol),
     nearest_priced: nearestPriced,
     similar_pre_token: similarPreToken,
     horizon_odds: horizonOdds,
@@ -301,6 +324,12 @@ const verification = {
   run_preimage: runPreimage.join(''),
 };
 const ui = {
+  hero: heroCopy(classified, board, { value: valueModel.diagnostics, odds: oddsModel.diagnostics, conformal: conformal.coverage }),
+  detail: detailCopy,
+  tools: toolsCopy,
+  evidence: evidenceView(valueModel.diagnostics, oddsModel.diagnostics, evidence, conformal.coverage, conformal.heldOut, bootstrap, board),
+  board: boardView(board),
+  detailViews: detailView(classified, board, valueModel.diagnostics, evidence, snapshot.as_of, oddsModel.diagnostics.event_rate),
   glossary: {
     Brier: 'Mean squared probability error; lower is better.',
     'walk-forward': 'Train on older listing cohorts and test later ones; launch dates are unavailable.',
@@ -343,7 +372,11 @@ const radarData = {
   rows: browserRows,
 };
 const restoreSteps = 'const m=window.RADAR.rows[0].farm.parameters;window.RADAR.rows.forEach((r,i)=>{if(i)r.farm.parameters=r.farm.parameters.map((value,j)=>({...m[j],value}));r.farm_steps=r.farm.farm_steps=r.farm_plan.map(s=>{const t=s.action+" Why: "+s.why+" Cost: $"+s.cost_usd+". Time: "+s.minutes+" minutes. Week "+s.week+". Safety gate: "+s.gate;return t.length<=600?t:t.slice(0,596)+"...";});});\n';
-writeFileSync(join(out, 'data.js'), 'window.RADAR=' + JSON.stringify(radarData) + ';' + restoreSteps);
+const compressedData = gzipSync(JSON.stringify(radarData), { level: 9 }).toString('base64');
+writeFileSync(join(out, 'data.js'),
+  'window.RADAR_READY=(async()=>{const b=Uint8Array.from(atob(' + JSON.stringify(compressedData) + '),c=>c.charCodeAt(0));'
+  + 'window.RADAR=JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text());'
+  + restoreSteps + '})();\n');
 
 function copyFiles(from: string, to: string): string[] {
   if (!existsSync(from)) return [];

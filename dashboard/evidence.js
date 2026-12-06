@@ -1,11 +1,6 @@
 window.createEvidence=function(D,U){
 const {el:E,svg:S,add:A}=U,T=(tag,text)=>E(tag,{t:text});
-function table(rows){
- const keys=[...new Set(rows.flatMap(Object.keys))];
- const head=E('thead',null,E('tr',null,keys.map(key=>T('th',key))));
- const body=E('tbody',null,rows.map(row=>E('tr',null,keys.map(key=>T('td',String(row[key]??''))))));
- return E('details',null,T('summary','Exact table'),E('table',{c:'exact'},head,body));
-}
+const table=rows=>E('details',null,T('summary','Exact table'),window.mwTable(null,rows));
 return {
  evidence(){
   return E('div',{c:'eg'},D.ui.evidence.map(card=>{
