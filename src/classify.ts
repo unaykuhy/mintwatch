@@ -1,103 +1,85 @@
-/** Snapshot protocols belong to exactly one reconciliation lane. */
-export type Lane =
-  | "priced-peer"
-  | "token-recorded"
-  | "excluded"
-  | "watchlist"
-  | "off-list"
-  | "early";
+import type { Protocol } from '../lib/model.ts';
 
-export interface Classification {
+export type Lane = 'priced-peer' | 'token-recorded' | 'excluded' | 'watchlist' | 'early' | 'off-list';
+
+export type Classification = {
   lane: Lane;
   reason: string;
-}
+};
 
-interface ClassificationInput {
-  slug: string;
-  name: string;
-  category: string;
-  tvl_usd: number;
-  mcap_usd: number | null;
-  gecko_id: string | null;
-  symbol: string | null;
-}
+export type ClassifiedProtocol = Protocol & Classification;
 
-export type ClassifiedProtocol<T extends ClassificationInput = ClassificationInput> =
-  T & Classification;
-
-const excludedCategories = new Set([
-  "Bridge",
-  "Canonical Bridge",
-  "CEX",
-  "Liquid Staking",
-  "Liquid Restaking",
-  "Restaked BTC",
+const categoryExclusions = new Set([
+  'Bridge',
+  'Canonical Bridge',
+  'CEX',
+  'Liquid Staking',
+  'Liquid Restaking',
+  'Restaked BTC',
 ]);
 
-/** Token records take precedence over the candidate exclusion rules. */
-export function classify(
-  protocol: ClassificationInput,
-  watchlistSlugs: ReadonlySet<string>,
-): Classification {
-  if (protocol.gecko_id !== null || protocol.symbol !== null) {
-    return protocol.mcap_usd !== null && protocol.mcap_usd > 0
-      ? {
-          lane: "priced-peer",
-          reason: "A token is recorded and its market cap is greater than zero.",
-        }
-      : {
-          lane: "token-recorded",
-          reason: "A token is recorded, but no positive market cap is available.",
-        };
-  }
-
-  if (excludedCategories.has(protocol.category)) {
+/** Apply token evidence before structural exclusions and watchlist membership. */
+export function classify(candidate: Protocol, watchedSlugs: Set<string>): Classification {
+  const recorded = candidate.gecko_id !== null || candidate.symbol !== null;
+  if (recorded && (candidate.mcap_usd ?? 0) > 0) {
     return {
-      lane: "excluded",
-      reason: `Excluded by the category test because its category is ${protocol.category}.`,
+      lane: 'priced-peer',
+      reason: 'A token is recorded and its market cap is greater than zero.',
+    };
+  }
+  if (recorded) {
+    return {
+      lane: 'token-recorded',
+      reason: 'A token is recorded, but no positive market cap is available.',
     };
   }
 
-  const nameWord = protocol.name.match(/\b(staked|staking|wrapped)\b/i);
-  if (nameWord) {
+  if (categoryExclusions.has(candidate.category as string)) {
     return {
-      lane: "excluded",
-      reason: `Excluded by the whole-word name test because its name contains ${nameWord[1]}.`,
+      lane: 'excluded',
+      reason: `Excluded by the category test because its category is ${candidate.category}.`,
+    };
+  }
+  const wrappedWord = /\b(staked|staking|wrapped)\b/i.exec(candidate.name);
+  if (wrappedWord !== null) {
+    return {
+      lane: 'excluded',
+      reason: `Excluded by the whole-word name test because its name contains ${wrappedWord[0]}.`,
+    };
+  }
+  const versionEnding = /\s(v\d+(?:\.\d+)*)$/i.exec(candidate.name);
+  if (versionEnding !== null) {
+    return {
+      lane: 'excluded',
+      reason: `Excluded by the space-prefixed version-suffix test because its name ends in ${versionEnding[1]}.`,
     };
   }
 
-  const version = protocol.name.match(/\s(v\d+(?:\.\d+)*)$/i);
-  if (version) {
+  if (watchedSlugs.has(candidate.slug)) {
     return {
-      lane: "excluded",
-      reason: `Excluded by the space-prefixed version-suffix test because its name ends in ${version[1]}.`,
+      lane: 'watchlist',
+      reason: 'The slug is in the snapshot watchlist.',
     };
   }
-
-  if (watchlistSlugs.has(protocol.slug)) {
-    return {
-      lane: "watchlist",
-      reason: "The slug is in the snapshot watchlist.",
-    };
-  }
-
-  return protocol.tvl_usd >= 50_000_000
+  return candidate.tvl_usd >= 50000000
     ? {
-        lane: "off-list",
-        reason: "The protocol is not watchlisted and its TVL is at least $50 million.",
+        lane: 'off-list',
+        reason: 'The protocol is not watchlisted and its TVL is at least $50 million.',
       }
     : {
-        lane: "early",
-        reason: "The protocol is not watchlisted and its TVL is below $50 million.",
+        lane: 'early',
+        reason: 'The protocol is not watchlisted and its TVL is below $50 million.',
       };
 }
 
-/** Copy the input records and keep reconciliation order independent of input order. */
-export function classifyProtocols<T extends ClassificationInput>(
-  protocols: readonly T[],
-  watchlistSlugs: ReadonlySet<string>,
-): ClassifiedProtocol<T>[] {
-  return [...protocols]
-    .sort((left, right) => left.slug < right.slug ? -1 : left.slug > right.slug ? 1 : 0)
-    .map((protocol) => ({ ...protocol, ...classify(protocol, watchlistSlugs) }));
+/** Keep reconciliation order independent of the input snapshot's ordering. */
+export function classifyProtocols(protocols: Protocol[], watchedSlugs: Set<string>): ClassifiedProtocol[] {
+  const classified = protocols.map(candidate => ({
+    ...candidate,
+    ...classify(candidate, watchedSlugs),
+  }));
+  return classified.sort((left, right) => {
+    if (left.slug === right.slug) return 0;
+    return left.slug < right.slug ? -1 : 1;
+  });
 }

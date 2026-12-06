@@ -1,24 +1,35 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MINTWATCH · Pre-Token Observatory</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%233be3ff' stroke-width='2'%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Ccircle cx='32' cy='32' r='19'/%3E%3Ccircle cx='32' cy='32' r='28'/%3E%3Cpath d='M32 32L52 12'/%3E%3C/g%3E%3Ccircle cx='47' cy='17' r='4' fill='%2334d399'/%3E%3C/svg%3E">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem("mintwatch-theme")==="light"?"light":"dark"}catch{}document.documentElement.dataset.still=new URLSearchParams(location.hash.split("?")[1]||location.search).get("still")==="1"?"1":"";</script>
-<link rel="stylesheet" href="app.css">
-</head>
-<body>
-<a class="skip" href="#/board" onclick="document.getElementById('board').focus()">Skip to the board</a>
-<main id="board" tabindex="-1" aria-busy="true"></main>
-<script src="../data.js"></script>
-<script src="farm-runtime.js"></script>
-<script src="hero.js"></script>
-<script src="detail.js"></script>
-<script src="views.js"></script>
-<script src="evidence.js"></script>
-<script src="book.js"></script>
-<script src="tools.js"></script>
-<script src="app.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MINTWATCH · Pre-Token Observatory</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%233be3ff' stroke-width='2'%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Ccircle cx='32' cy='32' r='19'/%3E%3Ccircle cx='32' cy='32' r='28'/%3E%3Cpath d='M32 32L52 12'/%3E%3C/g%3E%3Ccircle cx='47' cy='17' r='4' fill='%2334d399'/%3E%3C/svg%3E"
+    >
+    <script>
+      try {
+        const savedAppearance = localStorage.getItem('mintwatch-theme');
+        document.documentElement.setAttribute(
+          'data-theme',
+          savedAppearance === 'light' ? 'light' : 'dark'
+        );
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="app.css">
+  </head>
+  <body>
+    <a class="skip" href="#/board" onclick="document.querySelector('#board').focus()">Skip to the board</a>
+    <main id="board" tabindex="-1" aria-busy="true"></main>
+    <script src="../data.js"></script>
+    <script src="farm-runtime.js"></script>
+    <script src="hero.js"></script>
+    <script src="detail.js"></script>
+    <script src="views.js"></script>
+    <script src="evidence.js"></script>
+    <script src="book.js"></script>
+    <script src="tools.js"></script>
+    <script src="app.js"></script>
+  </body>
 </html>
