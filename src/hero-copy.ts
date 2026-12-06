@@ -1,5 +1,5 @@
 // Immutable interface metadata and snapshot geometry; farming remains live in the browser.
-export default function buildHeroCopy(U: any[], R: any[]) {
+export default function buildHeroCopy(U: any[], R: any[], diagnostics: { value: any; odds: any; conformal: any }) {
   const tiers = ['watchlist', 'early', 'off-list'];
   const ink = { FARM: '#13976a', WATCH: '#ce9b27', SKIP: '#cc6b5e', WAIT: '#5688b4' };
   const cats = ['Lending', 'DEX', 'Yield / vaults', 'RWA', 'Restaking', 'Derivatives', 'Risk curators', 'CDP / stable', 'Infrastructure', 'Other'];
@@ -34,8 +34,31 @@ export default function buildHeroCopy(U: any[], R: any[]) {
     kids.forEach(k => { const h = counts[k]! * scale; flow(285, 400, y, sub, h, k === 'watchlist' ? '#8062d9' : color, k, k + ' ' + counts[k]); y += h; sub += Math.max(21, h) + 1; });
     from += h; to += h + 7;
   });
+  const V = diagnostics.value.typicalMiss, O = diagnostics.odds, Cf = diagnostics.conformal;
+  const miss = (v: any) => `×${v.fitted.toFixed(2)} vs ×${v.flat.toFixed(2)}`;
+  const coverage = (v: any) => `${v.stated * 100}% holds ${(v.realised * 100).toFixed(2)}%`;
+  const kpiNotes = ['Every protocol has a lane; every watchlist entry is ranked.', 'Lower is better.', 'Proxy outcomes.', 'Stated vs realised, held-out. Listing-age timing proxy.', 'Net/h distribution re-runs live with every input.'];
+  const tiles = [
+    [`${U.length}/${U.length}`, `${R.length} ranked · WL ${counts.watchlist}/40`, kpiNotes[0]],
+    [miss(V.loo), 'LOO miss / flat', `Older→newer: ${miss(V.walkForward)}. ${kpiNotes[1]}`],
+    [`${O.ten_fold_brier.toFixed(4)} vs ${O.ten_fold_base_rate_brier.toFixed(4)}`, 'Brier · 10-fold / base', `Later: ${O.walk_forward_brier.toFixed(4)} vs ${O.walk_forward_base_rate_brier.toFixed(4)}. ${kpiNotes[2]}`],
+    [coverage(Cf.p50), coverage(Cf.p80), kpiNotes[3]],
+  ];
+  type MiniNode = [string, Record<string, string | number>];
+  const miniNodes: MiniNode[][] = [[], [], [], []];
+  const bar = (i: number, x: number, y: number, w: number, h: number, f: string) => miniNodes[i]!.push(['rect', { x, y, w, h, f }]);
+  let offset = 0;
+  ['priced-peer', 'token-recorded', 'excluded', ...tiers].forEach((key, i) => {
+    const w = counts[key]! / U.length * 200;
+    bar(0, offset, 8, w, 16, ['#3BE3FF', '#8a9c91', '#F7797D', '#B4A6FF', '#34D399', '#6FA8FF'][i]!); offset += w;
+  });
+  const maximumMiss = Math.max(V.loo.fitted, V.loo.flat);
+  bar(1, 0, 3, V.loo.fitted / maximumMiss * 200, 10, 'var(--a)');
+  bar(1, 0, 19, V.loo.flat / maximumMiss * 200, 10, 'var(--m)');
+  miniNodes[2]!.push(['path', { d: 'M0 30L200 2', s: 'var(--b)' }], ['polyline', { points: O.reliability.map((r: any) => `${r.predicted * 200},${30 - r.realised * 28}`).join(' '), f: 'none', s: 'var(--a)' }]);
+  [Cf.p50, Cf.p80].forEach((v, i) => { bar(3, 0, 3 + i * 16, v.stated * 200, 11, 'var(--b)'); bar(3, v.realised * 200 - 2, 1 + i * 16, 4, 15, 'var(--a)'); });
   return {
-    tiers, ink, cats, lanes, counts, sectors, positions, flows,
+    tiers, ink, cats, lanes, counts, sectors, positions, flows, miniNodes, tiles, kpiNotes,
     presets: { explorer: [500, 1], retail: [5000, 3], serious: [50000, 6], whale: [500000, 10] },
     defaults: { drop_share: 7, horizon_weeks: 12, value_of_time: 25, tbill_rate: 4.5, risk_base: 12, share_mode: 'time-weighted', odds_mode: 'ever' },
     fields: [
@@ -48,7 +71,6 @@ export default function buildHeroCopy(U: any[], R: any[]) {
     radius: [['value', 'Implied value'], ['odds', 'Token odds'], ['net', 'Net per hour']],
     minis: ['Protocol lanes', 'LOO fitted and flat miss; lower is better', 'Held-out reliability', 'Stated and realised coverage', 'Live net per hour histogram'],
     kpiLabels: ['Coverage', 'Value model', 'Launch odds', 'Honest ranges', 'Your scenario'],
-    kpiNotes: ['Every protocol has a lane; every watchlist entry is ranked.', 'Lower is better.', 'Proxy outcomes.', 'Stated vs realised, held-out. Listing-age timing proxy.', 'Net/h distribution re-runs live with every input.'],
     text: {
       radar: 'Pre-token field', radius: 'Radius metric', table: 'Chart data table', summary: 'Model summary', scenario: 'Live farm scenario',
       radarAlt: 'Ten category sectors. Radius shows the selected metric; larger values are nearer the centre. Dot area shows TVL, color shows verdict, violet rings mark watchlist, and fading shows lower token odds. The exact table follows.',
