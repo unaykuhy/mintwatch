@@ -319,6 +319,12 @@ const runtimeNames: Record<string, string> = {
   protocol: 'row', ageYears: 'age', capitalFound: 'capOK', dropFound: 'dropOK',
   smallPremium: 'small', youngPremium: 'young', weeksSoFar: 'elapsed',
 };
+Object.assign(runtimeNames, {
+  fallback: 'fb', low: 'lo', high: 'hi', capital: 'c', horizon: 'h',
+  pEver: 'p', dropShare: 'ds', expectedDrop: 'ed', gasIn: 'gi', gasOut: 'go',
+  bridge: 'br', slippage: 'sl', opportunity: 'op', net: 'nt',
+  middle: 'md', iteration: 'it', trial: 'tr', waiting: 'wt', tvlUsd: 'tv',
+});
 let parameterIndex = 0;
 const farmSource = stripTypeScriptTypes(readFileSync(join(here, 'src/farm.ts'), 'utf8'), { mode: 'strip' })
   .replace(/^[ \t]*\n/gm, '')
@@ -339,6 +345,31 @@ writeFileSync(join(out, 'dashboard/farm-runtime.js'),
   'window.createFarmEngine = function (assumptions) {\n'
   + 'const metadata = window.RADAR.rows[0].farm.parameters;\n' + farmSource
   + '\nreturn evaluateFarm;\n};\n');
+// Compact transpiler padding while retaining readable statement lines.
+const runtimePath = join(out, 'dashboard/farm-runtime.js');
+const compactNames: Record<string, string> = {
+  assumptions: 'a', metadata: 'm', evaluateFarm: 'ev', scenario: 's',
+  DEFAULT: 'df', GAS: 'gs', RISK: 'rk', SMALL: 'sm', YOUNG: 'yn',
+  SCALE: 'sc', ADULT: 'ad', TBILL_RATE: 'tb', YIELD: 'yd', YEAR: 'yr',
+  HOUR: 'hr', EXIT: 'ex', SLIP: 'slp', BRIDGE: 'bg', BRIDGE_F: 'bf',
+  num: 'nu', clamp: 'cl', gas: 'ga', risk: 'ri', row: 'r', age: 'ag',
+  ageProxy: 'ap', odds: 'o', launch: 'la', wait: 'wa', base: 'b',
+  prior: 'pr', rewards: 'rw', rate: 'rt', optimal: 'opm',
+  capLo: 'l', capHi: 'u', capOK: 'ok', dropLo: 'dl', dropHi: 'dh', dropOK: 'dk',
+  elapsed: 'el', points: 'pt', total: 'tt', chain: 'ch', riskCost: 'rc',
+  netPerHour: 'nh', value: 'v', index: 'i', verdict: 'vd',
+};
+writeFileSync(runtimePath, readFileSync(runtimePath, 'utf8')
+  .replace(/const DEFAULT\s*=[^;]+;/, 'const DEFAULT=window.RADAR.rows[0].farm.scenario;')
+  .replace(new RegExp(`\\b(${Object.keys(compactNames).join('|')})\\b`, 'g'), n => compactNames[n]!)
+  .replace(/^[ \t]+/gm, '').replace(/[ \t]+$/gm, '')
+  .replace(/\s*([(),;+*=<>?:{}])\s*/g, '$1')
+  .replace(/return\{s,vd,/, 'return{scenario:s,verdict:vd,')
+  .replace(/\.farm\.s\b/g, '.farm.scenario')
+  .replace(/\.map\(\(v,i\)=>\(\{\.\.\.m\[i\],v\}\)\)/, '.map((v,i)=>({...m[i],value:v}))')
+  .replace(/\s*([/&|!-])\s*/g, '$1')
+  .replace(/\bconst\b/g, 'let')
+  .replace(/;/g, ';\n'));
 const dashboardBytes = readdirSync(join(out, 'dashboard'))
   .filter((name) => /\.(html|js|css)$/.test(name))
   .reduce((total, name) => total + statSync(join(out, 'dashboard', name)).size, 0);

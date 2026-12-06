@@ -1,114 +1,54 @@
-(()=>{
- 'use strict';
- const D=window.RADAR,A=document.getElementById('board');
- if (!D || !Array.isArray(D.rows)) {
-   A.textContent='Board data is unavailable. Run the model to create data.js.';
-   return;
- }
- const S={query:'',tier:'all',verdict:'all',page:location.hash.match(/^#\/(evidence|method)/)?.[1]||'board',sel:location.hash.match(/^#\/p\/([^?]+)/)?.[1]},R=D.rows;
- const U=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
- function el(tag,attrs,...kids) {
-   const n=document.createElement(tag);
-   Object.entries(attrs || {}).forEach(([k,v])=>{
-     if (k === 'text') n.textContent=v;
-     else if (k === 'class') n.className=v;
-     else if (k.startsWith('on')) n.addEventListener(k.slice(2),v);
-     else if (v != null) n.setAttribute(k,v);
-   });
-   kids.flat().forEach(c=>{ if (c != null) n.append(typeof c === 'string' ? document.createTextNode(c) :c); });
-   return n;
- }
- const T=(tag,value,cls)=>el(tag,{text:value,class:cls});
- const B=(cls,...kids)=>el('div',{class:cls},...kids);
- function money(v) {
-   if (v == null || !isFinite(v)) return 'n/a';
-   const n=Math.abs(v),sign=v < 0 ? '-$' :'$';
-   for (const [scale,unit,digits] of [[1e9,'B',2],[1e6,'M',2],[1e3,'K',1]]) {
-     if (n >= scale) return sign + (n / scale).toFixed(digits) + unit;
-   }
-   return U.format(v);
- }
- const pct=v=>v == null || !isFinite(v) ? 'n/a' :(v > 0 ? '+' :'') + v.toFixed(1) + '%';
- const rr=r=>'#' + r.rank_range.join('–');
- const vd=r=>r.farm.verdict;
- function head() {
-   return el('header',{class:'top'},
-     B('brand',el('span',{class:'mark','aria-hidden':'true'}),T('span','TOKEN RADAR','bn')),
-     B('tm',['Snapshot ' + D.as_of,R.length + ' ranked protocols','Listing age proxies launch timing'].map(t=>T('span',t)))
-   );
- }
- const H=window.createBoardHero(D,{el,fmt:money,openDetail:open,render:draw,state:S});
- H.recompute();
- const F=window.createViews(D,{el,fmt:money,svg:H.svg,add:H.add,state:S,render:draw,scenario:H.scenario,radar:H.radar,clearLane:H.clearLane});
- const E=window.createEvidence(D,{el,fmt:money,svg:H.svg,add:H.add});
- function nav() {
-  return B('tabs',...['board','evidence','method'].map(page=>el('button',{text:page[0].toUpperCase()+page.slice(1),'aria-pressed':S.page===page,onclick:()=>{S.sel=null;S.page=page;route(page);draw();}})));
- }
- function hist(r) {
-   const bins=r.farm.rank_histogram;
-   const max=Math.max(1,...bins.map(x=>x.count));
-   return el('span',{class:'rs',title:'Bootstrap rank distribution'},bins.map(x=>el('i',{style:'height:' + Math.max(8,Math.round(x.count / max * 100)) + '%'})));
- }
- function candle(r) {
-   const x=r.implied_range;
-   return el('span',{class:'rc',title:'P10 to P90 range'},el('i',{class:'rw'}),el('i',{class:'rco'}),T('span',money(x.p10) + ' – ' + money(x.p90),'sub'));
- }
- function be(r) {
-   const f=r.farm;
-   if (f.break_even_capital_usd > 0 && f.break_even_capital_usd <= (f.scenario?.capital || 0)) return 'Pays above ' + money(f.break_even_capital_usd);
-   return f.break_even_drop_share > 0 ? 'Needs ≥' + (f.break_even_drop_share * 100).toFixed(1) + '% drop' :'No break-even found';
- }
- function table(list) {
-   const max=R[0].implied_value_usd,body=el('tbody');
-   list.forEach(r=>{
-     body.appendChild(el('tr',{tabindex:'0','data-tier':r.tier,'data-slug':r.slug,
-       onmouseenter:()=>H.brush(r.slug),onmouseleave:()=>H.brush(null),onfocus:()=>H.brush(r.slug),onblur:()=>H.brush(null),
-       onclick:()=>open(r.slug),onkeydown:e=>{ if (e.key === 'Enter') open(r.slug); }
-     },
-       el('td',{class:'rk'},T('b',String(r.rank)),T('span',rr(r),'sub'),hist(r)),
-       el('td',null,T('div',r.name,'pn'),B('pm',T('span',r.tier,'tc ' + r.tier),T('span',(r.category || 'Unknown') + ' · ' + (r.chains?.[0] || 'Chain unavailable')))),
-       el('td',{class:'num',text:money(r.tvl_usd)},T('span',pct(r.change_7d) + ' 7d','sub ' + ((r.change_7d || 0) < 0 ? 'neg' :'pos'))),
-       T('td',r.no_token_age_years == null ? 'Unknown' :r.no_token_age_years.toFixed(1) + ' years','num'),
-       el('td',null,B('ot',el('i',{style:'width:' + Math.max(0,Math.min(100,r.token_odds * 100)) + '%'})),T('span',Math.round(r.token_odds * 100) + '%','num sub')),
-       T('td',money(r.if_launch_value_usd),'num'),
-       el('td',{class:'num vl'},T('b',money(r.implied_value_usd)),candle(r),el('span',{class:'vb'},el('i',{style:'width:' + Math.max(2,r.implied_value_usd / max * 100) + '%'}))),
-       el('td',null,T('span',vd(r),'verdict ' + vd(r).toLowerCase()),T('span',money(r.farm?.net_per_hour) + '/h','sub num')),
-       T('td',be(r),'break-even')
-     ));
-   });
-   const tvl=list.reduce((n,r)=>n + r.tvl_usd,0),implied=list.reduce((n,r)=>n + r.implied_value_usd,0);
-   return el('section',{class:'panel table-panel'},B('table-scroll',el('table',null,
-     T('caption','Select any row to inspect its model evidence and farm plan.','sub'),
-     el('thead',null,el('tr',null,['Rank','Protocol','TVL · 7d','No-token age','Token odds','If launch','Implied value · P10–P90','Your farm','Break-even'].map((t,i)=>el('th',{scope:'col',text:t},F.active()&&[2,4,6,7].includes(i)?F.hist({2:0,4:1,6:2,7:3}[i],list):null)))),body
-   )),T('footer','Showing ' + list.length + ' of ' + R.length + ' · TVL ' + money(tvl) + ' · implied value ' + money(implied),'tf'));
- }
- const route=path=>history.replaceState(null,'',location.hash.replace(/^#\/[^?]*/,'#/' + path));
- function close() { S.sel=null; route('board'); draw(); }
- function open(slug) {
-   const row=R.find(r=>r.slug === slug);
-   if (!row) return;
-   S.sel=slug; route('p/' + slug);
-   const prev=A.querySelector('.detail-view'),scroll=prev?.scrollTop || 0;
-   const detail=window.createProtocolDetail(row,{el,fmt:money,data:D,rows:R,open,close,scenario:H.scenario,preview:H.preview,setScenario:H.setScenario,svg:H.svg,add:H.add});
-   prev?.remove(); A.appendChild(detail); detail.scrollTop=scroll;
-   detail.querySelector('.dn').appendChild(nav());
-   detail.querySelector('.close').focus({preventScroll:true});
- }
- function draw() {
-   const sel=S.sel,scroll=A.querySelector('.detail-view')?.scrollTop || 0;
-   A.textContent='';
-   const list=F.list(),active=F.active(),shell=B('shell',head(),nav());
-   if(S.page==='board') {
-    shell.append(...(active?[]:[H.hero(),H.kpis()]),H.scenarioBar(),F.controls());
-    if(active&&!F.excluded())shell.appendChild(F.summary(list));
-    const omitted=F.excluded()?D.universe.filter(p=>!['watchlist','early','off-list'].includes(p.lane)):null;
-    shell.appendChild(omitted?el('section',{class:'panel nr'},T('h2','Not ranked · '+omitted.length+' protocols'),el('table',null,el('tbody',null,omitted.map(p=>el('tr',null,T('td',p.name),T('td',p.lane),T('td',p.reason)))))):H.notRanked()||table(list));
-   } else shell.appendChild(S.page==='evidence'?E.evidence():E.method());
-   A.appendChild(shell);
-   shell.querySelectorAll('.kpi-tile').forEach(tile=>tile.appendChild(el('button',{class:'text-button',text:'Open evidence →',onclick:()=>{S.page='evidence';route('evidence');draw();}})));
-   A.setAttribute('aria-busy','false'); H.afterRender(); if(S.page!=='board')route(S.page);
-   if (sel) { open(sel); A.querySelector('.detail-view').scrollTop=scroll; }
- }
- draw();
- document.addEventListener('keydown',e=>{ if (e.key === 'Escape' && S.sel) close(); });
-})();
+window.attrKey=k=>({"c":"class","t":"text","o":"onclick","a":"aria-label","z":"style","l":"title","g":"onchange","i":"oninput","b":"tabindex","p":"aria-pressed","u":"aria-hidden","r":"role","v":"viewBox","f":"fill","w":"width","h":"height","s":"stroke"})[k]||k;
+(()=>{"use strict";const e=window.RADAR,t=document.getElementById("board")
+;if(!e||!Array.isArray(e.rows))return void(t.textContent="Board data is unavailable. Run the model to create data.js.");const n={query:"",tier:"all",
+verdict:"all",page:location.hash.match(/^#\/(evidence|method|book|compare|why)/)?.[1]||"board",sel:location.hash.match(/^#\/p\/([^?]+)/)?.[1]
+},a=e.rows,o=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});function r(e,t,...n){
+const a=document.createElement(e);return Object.entries(t||{}).forEach(([e,t])=>{
+"text"===(e=window.attrKey(e))?a.textContent=t:"class"===e?a.className=t:e.startsWith("on")?a.addEventListener(e.slice(2),t):null!=t&&a.setAttribute(e,t)
+}),n.flat().forEach(e=>{null!=e&&a.append("string"==typeof e?document.createTextNode(e):e)}),a}const l=(e,t,n)=>r(e,{text:t,c:n
+}),s=(e,...t)=>r("div",{c:e},...t);function d(e){if(null==e||!isFinite(e))return"n/a";const t=Math.abs(e),n=e<0?"-$":"$"
+;for(const[e,a,o]of[[1e9,"B",2],[1e6,"M",2],[1e3,"K",1]])if(t>=e)return n+(t/e).toFixed(o)+a;return o.format(e)}const c=window.createBoardHero(e,{
+el:r,fmt:d,openDetail:f,render:k,state:n});c.recompute();const i=window.createViews(e,{el:r,fmt:d,svg:c.svg,add:c.add,state:n,render:k,
+scenario:c.scenario,radar:c.radar,clearLane:c.clearLane}),u=window.createEvidence(e,{el:r,fmt:d,svg:c.svg,add:c.add}),p=window.createTools(e,{el:r,
+fmt:d,svg:c.svg,add:c.add,open:f,go:h,persona:e=>{h("board"),document.querySelector('[data-persona="'+e.toLowerCase()+'"]').click()}
+}),m=window.createFarmBook(e,{el:r,fmt:d,scenario:c.scenario,preview:c.preview,go:h});function h(e){n.sel=null,n.page=e,v(e),k()}function g(){
+return s("tabs",...["board","book","compare","why","evidence","method"].map(e=>r("button",{t:{book:"Farm Book",why:"Why not ranked?"
+}[e]||e[0].toUpperCase()+e.slice(1),p:n.page===e,o:()=>{n.sel=null,n.page=e,v(e),k()}})))}
+const v=e=>history.replaceState(null,"",location.hash.replace(/^#\/[^?]*/,"#/"+e));function b(){n.sel=null,v("board"),k()}function f(o){
+const l=a.find(e=>e.slug===o);if(!l)return;n.sel=o,v("p/"+o);const s=t.querySelector(".dv"),i=s?.scrollTop||0,u=window.createProtocolDetail(l,{el:r,
+fmt:d,data:e,rows:a,open:f,close:b,scenario:c.scenario,preview:c.preview,setScenario:c.setScenario,svg:c.svg,add:c.add});s?.remove(),t.appendChild(u),
+u.scrollTop=i,u.querySelector(".dn").appendChild(g()),u.querySelector(".close").focus({preventScroll:!0})}function k(){
+const o=n.sel,h=t.querySelector(".dv")?.scrollTop||0;t.textContent="";const b=i.list(),y=i.active(),_=s("shell",r("header",{c:"top"
+},s("brand",r("span",{c:"mark",u:"true"
+}),l("span","TOKEN RADAR","bn")),s("tm",["Snapshot "+e.as_of,a.length+" ranked protocols","Listing age proxies launch timing"].map(e=>l("span",e)))),g())
+;if("board"===n.page){_.append(...y?[]:[c.hero(),c.kpis()],c.scenarioBar(),i.controls()),y&&!i.excluded()&&_.appendChild(i.summary(b)),
+b.length||i.excluded()||_.appendChild(r("p",{t:"No matching rows. Clear filters to restore "+a.length+" protocols."}))
+;const t=i.excluded()?e.universe.filter(e=>!["watchlist","early","off-list"].includes(e.lane)):null;_.appendChild(t?r("section",{c:"panel nr"
+},l("h2","Not ranked · "+t.length+" protocols"),r("table",null,r("tbody",null,t.map(e=>r("tr",null,l("td",e.name),l("td",e.lane),l("td",e.reason)))))):c.notRanked()||function(e){
+const t=a[0].implied_value_usd,n=r("tbody");e.forEach(e=>{return n.appendChild(r("tr",{b:"0","data-tier":e.tier,"data-slug":e.slug,
+onmouseenter:()=>c.brush(e.slug),onmouseleave:()=>c.brush(null),onfocus:()=>c.brush(e.slug),onblur:()=>c.brush(null),o:()=>f(e.slug),onkeydown:t=>{
+"Enter"===t.key&&f(e.slug)}},r("td",{c:"rk"},l("b",String(e.rank)),l("span","#"+e.rank_range.join("–"),"sub"),function(e){
+const t=e.farm.rank_histogram,n=Math.max(1,...t.map(e=>e.count));return r("span",{c:"rs",l:"Bootstrap rank distribution"},t.map(e=>r("i",{
+z:"h:"+Math.max(8,Math.round(e.count/n*100))+"%"})))}(e)),r("td",null,r("label",{o:e=>e.stopPropagation()},r("input",{type:"checkbox",
+a:"Compare "+e.name,checked:p.selected.has(e.slug)?"":null,g:()=>p.toggle(e.slug)
+}),l("span",e.name,"pn")),s("pm",l("span",e.tier,"tc "+e.tier),l("span",(e.category||"Unknown")+" · "+(e.chains?.[0]||"Chain unavailable")))),r("td",{
+c:"num",t:d(e.tvl_usd)
+},l("span",(null!=(a=e.change_7d)&&isFinite(a)?(a>0?"+":"")+a.toFixed(1)+"%":"n/a")+" 7d","sub "+((e.change_7d||0)<0?"neg":"pos"))),l("td",null==e.no_token_age_years?"Unknown":e.no_token_age_years.toFixed(1)+" years","num"),r("td",null,s("ot",r("i",{
+z:"w:"+Math.max(0,Math.min(100,100*e.token_odds))+"%"
+})),l("span",Math.round(100*e.token_odds)+"%","num sub")),l("td",d(e.if_launch_value_usd),"num"),r("td",{c:"num vl"
+},l("b",d(e.implied_value_usd)),function(e){const t=e.implied_range;return r("span",{c:"rc",l:"P10 to P90 range"},r("i",{c:"rw"}),r("i",{c:"rco"
+}),l("span",d(t.p10)+" – "+d(t.p90),"sub"))}(e),r("span",{c:"vb"},r("i",{z:"w:"+Math.max(2,e.implied_value_usd/t*100)+"%"
+}))),r("td",null,l("span",e.farm.verdict,"verdict "+e.farm.verdict.toLowerCase()),l("span",d(e.farm.net_per_hour)+"/h","sub num")),l("td",function(e){
+const t=e.farm
+;return t.break_even_capital_usd>0&&t.break_even_capital_usd<=(t.scenario?.capital||0)?"Pays above "+d(t.break_even_capital_usd):t.break_even_drop_share>0?"Needs ≥"+(100*t.break_even_drop_share).toFixed(1)+"% drop":"No break-even found"
+}(e),"break-even")));var a});const o=t=>e.reduce((e,n)=>e+n[t],0);return r("section",{c:"panel tpn"
+},s("ts",r("table",null,l("caption","Select any row to inspect its model evidence and farm plan.","sub"),r("thead",null,r("tr",null,["Rank","Protocol","TVL · 7d","No-token age","Token odds","If launch","Implied value · P10–P90","Your farm","Break-even"].map((t,n)=>r("th",{
+scope:"col",t:t},i.active()&&[2,4,6,7].includes(n)?i.hist({2:0,4:1,6:2,7:3
+}[n],e):null)))),n)),l("footer","Showing "+e.length+" of "+a.length+" · TVL "+d(o("tvl_usd"))+" · implied value "+d(o("implied_value_usd")),"tf"))
+}(b))}else"book"===n.page?_.append(c.scenarioBar(),m.page()):_.appendChild(({book:m.page,compare:p.compare,why:p.why,evidence:u.evidence,
+method:u.method}[n.page]||u.method)());if(t.appendChild(_),_.querySelector(".tabs").append(r("button",{t:"⌘K Search",o:p.palette})),p.tray(),
+"board"===n.page){const e=[..._.querySelectorAll("button")].find(e=>"Send to Farm Book"===e.textContent);e&&(e.onclick=()=>m.send(i.list()))
+}_.querySelectorAll(".kt").forEach(e=>e.appendChild(r("button",{c:"tb",t:"Open evidence →",o:()=>{n.page="evidence",v("evidence"),k()}}))),
+t.setAttribute("aria-busy","false"),c.afterRender(),"board"!==n.page&&v(n.page),o&&(f(o),t.querySelector(".dv").scrollTop=h)}k(),
+document.addEventListener("keydown",e=>{(e.metaKey||e.ctrlKey)&&"k"===e.key.toLowerCase()?(e.preventDefault(),
+p.palette()):"Escape"===e.key&&n.sel&&b()})})();

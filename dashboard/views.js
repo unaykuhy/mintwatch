@@ -1,60 +1,37 @@
-window.createViews = function(D, U) {
- const {el:E,fmt:F,state:S,render} = U, R=D.rows;
- const T=(tag,text)=>E(tag,{text}), B=(text,onclick)=>E('button',{text,onclick});
- const box=(cls,...kids)=>E('div',{class:cls},...kids);
- const med=a=>{a.sort((a,b)=>a-b);return a.length?(a[(a.length-1)>>1]+a[a.length>>1])/2:0;};
- const defs=[['TVL',r=>r.tvl_usd],['Odds',r=>r.token_odds],['Implied',r=>r.implied_value_usd],['Net/h',r=>r.farm.net_per_hour],
-  ['Setup hours',r=>r.farm_plan.filter(s=>s.week===0).reduce((n,s)=>n+s.minutes/60,0)],['Age years',r=>r.no_token_age_years],['7d change %',r=>r.change_7d]];
- let f={},saved=[];
- try{saved=JSON.parse(localStorage.getItem('radar-views')||'[]',(_,v)=>v==='Infinity'?Infinity:v==='-Infinity'?-Infinity:v);}catch{}
- function update(){S.page='board';U.clearLane();render();}
- function reset(){S.query='';S.tier=S.verdict='all';f={};}
- function live(node,fn){const old=node.closest('.vc');fn();old.remove();update();const next=document.querySelector('.vc');old.querySelector('.filter-state').replaceWith(next.querySelector('.filter-state'));next.replaceWith(old);node.focus();}
- function list(){
-  const rows=R.filter(r=>(S.tier==='all'||r.tier===S.tier)&&(S.verdict==='all'||r.farm.verdict===S.verdict)
-   &&[r.name,r.slug,r.category,...r.chains].join(' ').toLowerCase().includes(S.query.toLowerCase())
-   &&(!f.Category||f.Category.includes(r.category))&&(!f.Chain||r.chains.some(c=>f.Chain.includes(c)))
-   &&defs.every(([k,get])=>!f[k]||(get(r)!=null&&get(r)>=f[k][0]&&get(r)<=f[k][1]))
-   &&(!f.Capital||(r.farm.break_even_capital_found&&r.farm.break_even_capital_usd<1000)));
-  return f.Sort?rows.sort((a,b)=>b.farm.net_per_hour-a.farm.net_per_hour||a.rank-b.rank):rows;
- }
- function criteria(){return Object.entries({...f,...Object.fromEntries(['query','tier','verdict'].filter(k=>S[k]&&S[k]!=='all').map(k=>[k,S[k]]))}).map(([k,v])=>[k,v===true?({Sort:'Net per hour',Capital:'Break-even below $1k',Excluded:'Not ranked'}[k]):k+': '+(Array.isArray(v)?v.map(x=>typeof x==='number'?x.toPrecision(3):x).join('–'):v)]);}
- function controls(){
-  const views=[['Best per hour',{Sort:true}],['Prime targets (big & likely)',{TVL:[med(R.map(r=>r.tvl_usd)),Infinity],Odds:[med(R.map(r=>r.token_odds)),1]}],
-   ['Watchlist only',{tier:'watchlist'}],['Low-capital farms (< $1k)',{Capital:true}],['Fresh (< 6 months, no token)',{'Age years':[0,.5]}],
-   ['Giants ($1B+ TVL)',{TVL:[1e9,Infinity]}],['Cooling off (7d TVL < −10% → WAIT)',{verdict:'WAIT','7d change %':[-Infinity,-10-1e-12]}],['Not ranked — why?',{Excluded:true}]];
-  function load(v){reset();f=structuredClone(v);['tier','verdict','query'].forEach(k=>{if(k in f){S[k]=f[k];delete f[k];}});update();}
-  const select=(k,vals,multi=false)=>E('select',{id:k,'aria-label':k,multiple:multi?'multiple':null,onchange:e=>{
-   if(multi){f[k]=Array.from(e.target.selectedOptions,o=>o.value);if(!f[k].length)delete f[k];}else S[k]=e.target.value;update();
-  }},(multi?vals:['all',...vals]).map(v=>E('option',{text:v,value:v,selected:(multi?f[k]?.includes(v):S[k]===v)?'selected':null})));
-  const ranges=E('details',null,T('summary','Ranges · TVL / odds / value / time'),defs.map(([k,get])=>{
-   const all=R.map(get).filter(v=>v!=null),lo=Math.min(...all),hi=Math.max(...all),range=f[k]||[lo,hi],out=T('output',range.map(n=>n.toPrecision(3)).join(' – '));
-   return E('label',null,k,out,[0,1].map(i=>E('input',{type:'range','aria-label':k+(i?' maximum':' minimum'),min:lo,max:hi,step:(hi-lo)/200||1,value:range[i],oninput:e=>live(e.target,()=>{
-    const v=[...(f[k]||[lo,hi])];v[i]=Math[i?'max':'min'](+e.target.value,v[1-i]);e.target.value=v[i];f[k]=v;out.textContent=v.map(n=>n.toPrecision(3)).join(' – ');
-   })})));
-  }));
-  const chips=criteria().map(([k,label])=>B(label+' ×',()=>{delete f[k];if(k in S)S[k]=k==='query'?'':'all';update();}));
-  return box('vc',box('sv',...views.map(([name,v])=>B(name,()=>load(v))),...saved.map(([name,v])=>B(name,()=>load(v)))),
-   box('filters',E('input',{id:'query',type:'search',value:S.query,placeholder:'Search name, slug, category, chain','aria-label':'Search protocols',oninput:e=>live(e.target,()=>S.query=e.target.value)}),
-    select('tier',['watchlist','early','off-list']),select('verdict',['FARM','WATCH','SKIP','WAIT']),
-    ...['Category','Chain'].map((k,i)=>E('details',null,T('summary',k),select(k,[...new Set(i?R.flatMap(r=>r.chains):R.map(r=>r.category))].sort(),true))),ranges),
-   box('filter-state',...chips,B('Clear filters',()=>{reset();update();}),B('Save view',()=>{
-    saved.push(['Saved view '+(saved.length+1),structuredClone({...f,query:S.query,tier:S.tier,verdict:S.verdict})]);
-    try{localStorage.setItem('radar-views',JSON.stringify(saved,(_,v)=>v===Infinity?'Infinity':v===-Infinity?'-Infinity':v));}catch{}update();
-   }),B('Send to Farm Book',e=>e.currentTarget.textContent='Farm Book arrives in row 7')));
- }
- function hist(k,rows){
-  const get=defs[k][1],all=R.map(get),lo=Math.min(...all),hi=Math.max(...all),bins=a=>{
-   const n=Array(12).fill(0);a.forEach(r=>n[Math.min(11,Math.floor((get(r)-lo)/(hi-lo||1)*12))]++);return n;
-  },a=bins(R),s=bins(rows),max=Math.max(...a);
-  return box('ghost',...a.map((n,i)=>E('i',{style:'height:'+n/max*22+'px',title:s[i]+' filtered / '+n+' all'},E('i',{style:'height:'+s[i]/(n||1)*100+'%'}))));
- }
- function summary(rows){
-  const radar=U.radar(),ids=new Set(rows.map(r=>r.slug));radar.className='mr';
-  radar.querySelectorAll('.blip').forEach(n=>{const active=ids.has(n.dataset.slug);n.style.opacity=active?1:.15;n.dataset.active=active;});
-  const sum=get=>rows.reduce((n,r)=>n+get(r),0);
-  return box('fo',box('',T('h2','Your filtered field'),E('p',{class:'explainer',text:`Showing ${rows.length} ${S.tier==='all'?'ranked':S.tier} protocols${S.verdict==='all'?'':' with verdict '+S.verdict} for ${F(U.scenario().capital_usd)} over ${U.scenario().horizon_weeks} weeks; ${criteria().map(x=>x[1]).join('; ')}; sorted by ${f.Sort?'net per hour':'implied value'}.`}),
-   box('ss',...[rows.length+' rows',F(sum(r=>r.tvl_usd))+' TVL',F(sum(r=>r.implied_value_usd))+' implied',(med(rows.map(r=>r.token_odds))*100).toFixed(1)+'% median odds',F(sum(r=>r.farm.net_usd))+' expected net',(sum(r=>r.farm.hours/Math.max(1,r.farm.scenario.horizon_weeks))).toFixed(1)+' h/week'].map(s=>T('strong',s)))),radar);
- }
- return {controls,list,hist,summary,active:()=>Object.keys(f).length||S.query||S.tier!=='all'||S.verdict!=='all',excluded:()=>f.Excluded};
-};
+window.createViews=function(e,t){const{el:r,fmt:a,state:i,render:n}=t,l=e.rows,o=(e,t)=>r(e,{text:t}),s=(e,t)=>r("button",{text:e,onclick:t
+}),c=e=>(e.sort((e,t)=>e-t),e.length?(e[e.length-1>>1]+e[e.length>>1])/2:0),u=(e,...t)=>r("div",{c:e
+},...t),d=[["TVL",e=>e.tvl_usd],["Odds",e=>e.token_odds],["Implied",e=>e.implied_value_usd],["Net/h",e=>e.farm.net_per_hour],["Setup hours",e=>e.farm_plan.filter(e=>!e.week).reduce((e,t)=>e+t.minutes/60,0)],["Age years",e=>e.no_token_age_years],["7d change %",e=>e.change_7d]]
+;let m={},p=[];try{p=JSON.parse(localStorage.getItem("radar-views")||"[]",(e,t)=>"Infinity"===t?1/0:"-Infinity"===t?-1/0:t)}catch{}function h(){
+i.page="board",t.clearLane(),n()}function f(){i.query="",i.tier=i.verdict="all",m={}}function y(e,t){const r=e.closest(".vc");t(),r.remove(),h()
+;const a=document.querySelector(".vc");r.querySelector(".fs").replaceWith(a.querySelector(".fs")),a.replaceWith(r),e.focus()}function v(){
+return Object.entries({...m,...Object.fromEntries(["query","tier","verdict"].filter(e=>i[e]&&"all"!==i[e]).map(e=>[e,i[e]]))
+}).map(([e,t])=>[e,!0===t?{Sort:"Net per hour",Capital:"Break-even below $1k",Excluded:"Not ranked"
+}[e]:e+": "+(Array.isArray(t)?t.map(e=>"number"==typeof e?e.toPrecision(3):e).join("–"):t)])}return{controls:function(){const e=[["Best per hour",{
+Sort:!0}],["Prime targets (big & likely)",{TVL:[c(l.map(e=>e.tvl_usd)),1/0],Odds:[c(l.map(e=>e.token_odds)),1]}],["Watchlist only",{tier:"watchlist"
+}],["Low-capital farms (< $1k)",{Capital:!0}],["Fresh (< 6 months, no token)",{"Age years":[0,.5]}],["Giants ($1B+ TVL)",{TVL:[1e9,1/0]
+}],["Cooling off (7d TVL < −10% → WAIT)",{verdict:"WAIT","7d change %":[-1/0,-10-1e-12]}],["Not ranked — why?",{Excluded:!0
+}]],t=(e,t,a=!1)=>r("select",{id:e,a:e,multiple:a?"":null,g:t=>{a?(m[e]=Array.from(t.target.selectedOptions,e=>e.value),
+m[e].length||delete m[e]):i[e]=t.target.value,h()}},(a?t:["all",...t]).map(t=>r("option",{t:t,value:t,selected:(a?m[e]?.includes(t):i[e]===t)?"":null
+}))),a=r("details",null,o("summary","Ranges · TVL / odds / value / time"),d.map(([e,t])=>{
+const a=l.map(t).filter(e=>null!=e),i=Math.min(...a),n=Math.max(...a),s=m[e]||[i,n],c=o("output",s.map(e=>e.toPrecision(3)).join(" – "))
+;return r("label",null,e,c,[0,1].map(t=>r("input",{type:"range",a:e+(t?" maximum":" minimum"),min:i,max:n,step:(n-i)/200||1,value:s[t],
+i:r=>y(r.target,()=>{const a=[...m[e]||[i,n]];a[t]=Math[t?"max":"min"](+r.target.value,a[1-t]),r.target.value=a[t],m[e]=a,
+c.textContent=a.map(e=>e.toPrecision(3)).join(" – ")})})))}));return u("vc",u("sv",...[...e,...p].map(([e,t])=>s(e,()=>function(e){f(),
+m=structuredClone(e),["tier","verdict","query"].forEach(e=>{e in m&&(i[e]=m[e],delete m[e])}),h()}(t)))),u("filters",r("input",{id:"query",
+type:"search",value:i.query,placeholder:"Search name, slug, category, chain",a:"Search protocols",i:e=>y(e.target,()=>i.query=e.target.value)
+}),t("tier",["watchlist","early","off-list"]),t("verdict",["FARM","WATCH","SKIP","WAIT"]),...["Category","Chain"].map((e,a)=>r("details",null,o("summary",e),t(e,[...new Set(a?l.flatMap(e=>e.chains):l.map(e=>e.category))].sort(),!0))),a),u("fs",...v().map(([e,t])=>s(t+" ×",()=>{
+delete m[e],e in i&&(i[e]="query"===e?"":"all"),h()})),s("Clear filters",()=>{f(),h()}),s("Save view",()=>{
+p.push(["Saved view "+(p.length+1),structuredClone({...m,query:i.query,tier:i.tier,verdict:i.verdict})]);try{
+localStorage.setItem("radar-views",JSON.stringify(p,(e,t)=>t===1/0?"Infinity":t===-1/0?"-Infinity":t))}catch{}h()}),s("Send to Farm Book",()=>{})))},
+list:function(){
+const e=l.filter(e=>("all"===i.tier||e.tier===i.tier)&&("all"===i.verdict||e.farm.verdict===i.verdict)&&[e.name,e.slug,e.category,...e.chains].join(" ").toLowerCase().includes(i.query.toLowerCase())&&(!m.Category||m.Category.includes(e.category))&&(!m.Chain||e.chains.some(e=>m.Chain.includes(e)))&&d.every(([t,r])=>!m[t]||null!=r(e)&&r(e)>=m[t][0]&&r(e)<=m[t][1])&&(!m.Capital||e.farm.break_even_capital_found&&e.farm.break_even_capital_usd<1e3))
+;return m.Sort?e.sort((e,t)=>t.farm.net_per_hour-e.farm.net_per_hour||e.rank-t.rank):e},hist:function(e,t){
+const a=d[e][1],i=l.map(a),n=Math.min(...i),o=Math.max(...i),s=e=>{const t=Array(12).fill(0)
+;return e.forEach(e=>t[Math.min(11,Math.floor((a(e)-n)/(o-n||1)*12))]++),t},c=s(l),m=s(t),p=Math.max(...c);return u("ghost",...c.map((e,t)=>r("i",{
+z:"h:"+e/p*22+"px",l:m[t]+" filtered / "+e+" all"},r("i",{z:"h:"+m[t]/(e||1)*100+"%"}))))},summary:function(e){
+const n=t.radar(),l=new Set(e.map(e=>e.slug));n.className="mr",n.querySelectorAll(".blip").forEach(e=>{const t=l.has(e.dataset.slug)
+;e.style.opacity=t?1:.15,e.dataset.active=t});const s=t=>e.reduce((e,r)=>e+t(r),0);return u("fo",u("",o("h2","Your filtered field"),r("p",{
+c:"explainer",
+t:`Showing ${e.length} ${"all"===i.tier?"ranked":i.tier} protocols${"all"===i.verdict?"":" with verdict "+i.verdict} for ${a(t.scenario().capital_usd)} over ${t.scenario().horizon_weeks} weeks; ${v().map(e=>e[1]).join("; ")}; sorted by ${m.Sort?"net per hour":"implied value"}.`
+}),u("ss",...[e.length+" rows",a(s(e=>e.tvl_usd))+" TVL",a(s(e=>e.implied_value_usd))+" implied",(100*c(e.map(e=>e.token_odds))).toFixed(1)+"% median odds",a(s(e=>e.farm.net_usd))+" expected net",s(e=>e.farm.hours/Math.max(1,e.farm.scenario.horizon_weeks)).toFixed(1)+" h/week"].map(e=>o("strong",e)))),n)
+},active:()=>Object.keys(m).length||i.query||"all"!==i.tier||"all"!==i.verdict,excluded:()=>m.Excluded}};
