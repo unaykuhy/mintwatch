@@ -1,0 +1,15 @@
+export default {
+  fields: [['TVL', 'tvl_usd'], ['Growth %', 'change_7d'], ['Odds', 'token_odds'], ['Implied', 'implied_value_usd'], ['Net/h', 'farm.net_per_hour'], ['Age years', 'no_token_age_years']],
+  routes: ['board', 'radar', 'book', 'compare', 'why', 'evidence', 'method'],
+  personas: ['Explorer', 'Retail', 'Serious', 'Whale'],
+  compare: 'Compare 2–4 protocols',
+  choose: 'Choose protocols',
+  minimum: 'Select at least two protocols with board checkboxes.',
+  spider: 'Six normalised protocol metrics',
+  description: 'Higher values make larger polygons; they are not necessarily better. Exact values follow. Listing age is a timing proxy.',
+  axes: 'Min–max axes across the board. Missing=0/n/a. Dollars: TVL, implied, net/h.',
+  exact: 'Exact comparison values',
+  glossary: 'Plain language glossary',
+  search: 'Search protocols and commands',
+  why: "Why isn't X ranked?",
+};
