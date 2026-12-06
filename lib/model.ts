@@ -53,14 +53,14 @@ export interface ModelConstants {
 }
 
 export const MODEL: ModelConstants = {
-  base_multiple: 0.25,
-  growth_weight: 0.5,
-  growth_floor: -60,
-  growth_cap: 120,
-  maturity_floor: 0.6,
-  maturity_range: 0.4,
-  maturity_days: 1095,
-  unknown_age_days: 365,
+  'base_multiple': 0.25,
+  'growth_weight': 0.5,
+  'growth_floor': -60,
+  'growth_cap': 120,
+  'maturity_floor': 0.6,
+  'maturity_range': 0.4,
+  'maturity_days': 1095,
+  'unknown_age_days': 365,
 };
 
 /** The model's version label: the dashboard names it and the rules quote it. */
