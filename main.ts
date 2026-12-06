@@ -338,7 +338,7 @@ const ui = {
     LOO: 'Leave one peer out, fit the others, then predict that peer.',
     'P25–P75': 'The inner half of modelled outcomes, tested on independently held-out peers.',
   },
-  shortcuts: '/ search · j/k move rows · Enter open · Esc return · c compare · f FARM filter · ? help · Ctrl/⌘K palette',
+  shortcuts: '/ search · j/k move rows · Enter open · Esc return · c compare · f FARM filter · g field guide · ? help · Ctrl/⌘K palette',
   tour: [
     ['Read the field', 'Radar position shows value; size shows TVL. No launch is promised.', '.bh'],
     ['Check the evidence', 'Five KPI tiles link to held-out tests.', '.kr'],

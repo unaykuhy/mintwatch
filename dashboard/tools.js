@@ -4,7 +4,7 @@ const T=(tag,t)=>e(tag,{t}),B=(t,o)=>e("button",{t,o}),box=(...n)=>e("section",{
 const fields=C.fields.map(([n,k])=>[n,r=>k.split(".").reduce((v,k)=>v[k],r)]);
 const reason=r=>box(T("h2",r.name),T("b",r.lane+(r.symbol?" · "+r.symbol:"")),T("p",r.reason));
 const search=(a,q)=>a.filter(r=>(r.name+" "+(r.slug||"")).toLowerCase().includes(q)).sort((a,b)=>(b.slug===q||b.name.toLowerCase()===q)-(a.slug===q||a.name.toLowerCase()===q));
-let plain=false,offered=false;
+let plain=false;
 try{plain=localStorage.getItem("mw-plain")==="1"}catch{}
 function dialog(title,...nodes){
  const d=e("dialog",{a:title},T("h2",title),nodes,B("Close",()=>d.close()));
@@ -33,7 +33,7 @@ function compare(){
 function palette(){
  document.getElementById("commands")?.remove();
  const list=e("div"),input=e("input",{type:"search",a:C.search,i:draw}),d=dialog("Command palette",input,list);d.id="commands";
- const cmds=C.routes.map(name=>({name,run:()=>go(name)})).concat(C.personas.map(name=>({name:name+" persona",run:()=>A.persona(name)})),D.universe.map(r=>({name:r.name,slug:r.slug,run:()=>R.some(x=>x.slug===r.slug)?open(r.slug):dialog("Protocol lane",reason(r))})));
+ const cmds=C.routes.map(name=>({name,run:()=>go(name)})).concat([{name:"Tour",run:tour}],C.personas.map(name=>({name:name+" persona",run:()=>A.persona(name)})),D.universe.map(r=>({name:r.name,slug:r.slug,run:()=>R.some(x=>x.slug===r.slug)?open(r.slug):dialog("Protocol lane",reason(r))})));
  function draw(){list.replaceChildren(...search(cmds,input.value.toLowerCase()).slice(0,15).map(r=>B(r.name,()=>{d.close();r.run()})))}
  input.onkeydown=x=>{if(x.key==="Enter"){x.preventDefault();list.querySelector("button")?.click()}};draw();input.focus();
 }
@@ -57,16 +57,13 @@ function explain(){dialog(C.glossary,...Object.entries(D.ui.glossary).map(([t,d]
 function help(){dialog("Keyboard shortcuts",T("p",D.ui.shortcuts))}
 function tour(){
  if(document.documentElement.dataset.still==="1")return;
- offered=true;go("board");let step=0,target;
+ go("board");let step=0,target;
  const d=dialog("Field guide");d.style.cssText="position:fixed;margin:auto 20px 20px auto;width:340px";
  function draw(){target?.classList.remove("coach");const [title,copy,selector]=D.ui.tour[step];target=document.querySelector(selector);target?.classList.add("coach");target?.scrollIntoView({block:"center"});
  d.replaceChildren(T("h2",`${step+1}/5 · ${title}`),T("p",copy),B("Skip",()=>d.close()),B(step===4?"Finish":"Next",()=>step===4?d.close():(step++,draw())))}
- d.onclose=()=>{target?.classList.remove("coach");try{localStorage.setItem("mw-tour","done")}catch{}d.remove()};draw();
+ d.onclose=()=>{target?.classList.remove("coach");d.remove()};draw();
 }
-function afterRender(){
- annotate();if(offered||A.state?.page!=="board"||A.state?.sel||document.documentElement.dataset.still==="1")return;
- offered=true;try{if(localStorage.getItem("mw-tour"))return}catch{}queueMicrotask(tour);
-}
+function afterRender(){annotate()}
 function controls(){return e("div",{c:"tabs"},B("CSV",()=>save(false)),B("JSON",()=>save(true)),e("button",{t:"Plain language",p:plain,o:x=>{plain=!plain;try{localStorage.setItem("mw-plain",plain?"1":"0")}catch{}x.currentTarget.setAttribute("aria-pressed",plain);annotate();if(plain)explain()}}),B("Glossary",explain),B("Tour",tour),B("Shortcuts",help))}
 return {selected,toggle,tray,compare,palette,why,reason,controls,help,explain,tour,afterRender};
 };
