@@ -121,9 +121,10 @@ tbody tr:hover{background:var(--h)}
 .rh{width:180px}
 .fo{grid-template-columns:1fr 340px}
 .mr{width:340px}
-.mr .radar{height:230px}
+.mr .radar{height:136px}
 .mr .vh,.mr .rl,.mr text,.mr details{display:none}
 .ss{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.fo .ss{row-gap:12px}
 .filter-stat{display:grid;gap:4px}
 .filter-stat strong{font:24px var(--f)}
 .filter-stat span,.mr>p{font-size:13px;color:var(--m)}
@@ -164,6 +165,7 @@ dialog::backdrop{background:#060a13bb}
 .odds-grid>details :is(th,td){padding:3px 6px}
 .d-launch{container-type:inline-size}
 @container(min-width:850px){.odds-grid{grid-template-columns:120px minmax(0,1fr) minmax(0,1.2fr)}.odds-grid>.og{grid-row:auto}}
+@container(max-width:500px){.odds-grid{grid-template-columns:100px minmax(0,1fr)}.odds-grid>.og{grid-row:auto}.odds-grid>details{grid-column:1/-1}}
 .og>span{display:block;color:var(--m);font-size:13px}
 .d-launch svg,.d-sensitivity svg,.d-cost svg{max-width:560px}
 .vx>b{display:block;font:28px var(--f)}
