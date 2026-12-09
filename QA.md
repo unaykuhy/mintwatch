@@ -1,4 +1,62 @@
-# Row 10 feature audit and final local QA
+# Round 4 redesign verification
+
+Validated on December 9, 2026, from baseline `18daca1`. This section supersedes the screenshot names, source-byte counts and environment details in the historical feature audit below. All revisions were authored in this session within this repository. Build data, browser captures and inspection crops stayed outside the repository; only the four requested screenshots were written to `screenshots/`. No other project's code was read or copied. No bundle, kit check or submission was run.
+
+The visual direction follows the existing observatory concept: compact instruments, calm surfaces, clear factors and totals, and a complete reading path within each frame. Unslop review guidance is credited to Damir Sokolovsky, [Unslop](https://heydamir.design/unslop), CC BY 4.0. The design-taste, Impeccable and Ask Emil guides were consulted; the explicit project scope governs where their general workflows differ.
+
+## File changes
+
+| File | Revision | Defects |
+|---|---|---|
+| `dashboard/app.css` | Single-line scenario KPI; compact chart/grid proportions; two rows of five plan steps; balanced exit/peer cards; readable filtered stats; board fits two complete compact rows | 3, 5–10 |
+| `dashboard/hero.js` | Compact radar uses a dedicated viewport, omits leader labels and gives small dots a visible minimum size; full radar preserves the baseline label layout | 10; rechecked 1–2 |
+| `dashboard/detail.js` | Collapsible odds inputs and provenance; exit rules and similar peers use immutable snapshot metadata; chart titles/descriptions retained | 7–9 |
+| `dashboard/index.html` | Authored inline radar favicon restores the local header icon required by the existing renderer | Runtime repair |
+| `dashboard/views.js` | Compact radar, visible match count and legend, six labelled stats, median weekly hours per protocol | 10–11 |
+| `dashboard/app.js` | Immutable copy and state descriptors moved to existing local UI metadata to fit the complete source in the dossier | Source budget |
+| `src/detail-copy.ts` | Bridge caption distinguishes factor steps from total columns | 4 |
+| `src/detail-view.ts` | Multipliers on change bars; connectors; separate peer-label column; long-name fit; sensitivity label gutter; exact peer ratios; populated exit rules | 4–6, 8–9 |
+| `src/hero-copy.ts` | Carries the unchanged board UI copy and descriptors removed from runtime source | Source budget |
+| `src/views-copy.ts` | English compact-radar and per-protocol-time labels | 10–11 |
+| `screenshots/*.jpg` | Four fresh native-size dark captures | 1–11 |
+| `README.md`, `QA.md` | Current screenshot links and verification evidence | Documentation |
+
+## Screenshot audit
+
+All four JPEGs were captured directly from headless Chromium at 1440 × 1080, device scale 1, CSS zoom 0.70, dark theme, still mode, after `document.fonts.ready`. No resizing or post-capture processing was applied. Full frames and close-up text crops were visually inspected; text and numbers remain crisp. The final semantic-only chart accessibility revision was followed by another capture of all four images, which produced identical JPEG bytes.
+
+| File | JPEG quality | Bytes | View |
+|---|---:|---:|---|
+| `1-board.jpg` | 91 | 337,066 | Radar, flow, KPIs and two complete compact ranked rows |
+| `2-detail.jpg` | 98 | 347,710 | Steakhouse Financial, complete D2–D9 analysis |
+| `3-detail-plan.jpg` | 90 | 346,634 | Complete D8–D14 reading path, including all ten plan steps |
+| `4-filtered.jpg` | 94 | 332,191 | Forty watchlist protocols sorted by TVL |
+
+| Defect | Result and visible evidence |
+|---|---|
+| 1 | PASS: baseline radar leaders and top-ten labels remain separated |
+| 2 | PASS: flow labels occupy distinct columns and vertical positions |
+| 3 | PASS: `0 FARM / 0 WATCH` remains on one line |
+| 4 | PASS: factor bars read ×384, ×0.000108, ×1.25, ×1 and ×0.458; totals read $2.75B, $142.57M and $65.28M. The intermediate $1.06T is no longer mislabelled as a base total; exact cumulative values remain in the chart table |
+| 5 | PASS: all five D4 peer labels have separate positions outside the plotted field; long labels fit in all 198 details |
+| 6 | PASS: the complete `Category: Risk Curators` label clears its sensitivity bar |
+| 7 | PASS: D8 cost waterfall and D9 heat grid, captions and controls are fully inside the detail frame |
+| 8 | PASS: D11 contains the actual weekly exit gate, exit actions, snapshot flags and missing evidence; D12 contains eight peers, exact ratios and a full caption |
+| 9 | PASS: the complete D12 caption and chart-table control fit inside the plan frame |
+| 10 | PASS: compact radar contains 40 bright matches and 158 dim contextual protocols with an explicit brightness legend |
+| 11 | PASS: summary reads `3.0 median h/week per protocol`, calculated from each row's hours divided by its horizon |
+
+## Determinism, data and runtime
+
+Two runs of `node main.ts --input /home/hatch/workspace/token-radar-01/snapshot.json --output <dir>` under Node 24.22.1 produced byte-identical output directories; recursive diff returned no differences. Outputs stayed under `/tmp/` outside the repository.
+
+The board file SHA-256 remains `f1adb5967b359431e43fe723383fea00ec6886f0964518020e7fe7a5d7927b25`, identical to the baseline build. `main.ts`, the model modules and `vendor/makefun-board.ts` have zero diff from `18daca1`. All 198 rows retain ranks 1–198, non-increasing implied values, all 40 watchlist slugs and valid ten-step farm strings. Every one of the 758 protocols has a lane and written reason: 198 ranked + 416 token-recorded/priced peers + 144 excluded.
+
+Chromium traversed all 198 detail views in rank order: zero D4/D6/D12 SVG label overflows, zero horizontal section overflows, zero console/page errors and zero remote requests. Light/dark switching preserves the open protocol; odds-input and raw-data disclosures work; similar-peer navigation opens the selected protocol. All four final capture routes also recorded zero errors and remote requests.
+
+Dashboard text source is **64,595 / 65,536 bytes**. Dossier text is **65,433 / 65,536 bytes**, including every HTML/CSS/JS source file byte-for-byte, with no truncation markers or omitted lines. No source was minified in this session. The model's existing runtime generation remains unchanged.
+
+# Historical Row 10 feature audit
 
 Validated on December 6, 2026. This continuation started clean at `fc06542b9a4b76e64181efb41f85f35a9f761d56`. Before edits, the repository printed the required anchor `dcd39003b27ecce564590eca1615648775e17358`, round `34558398`; remote HEAD matched. No other repository was copied, no kit was downloaded, no bundle was created, and nothing was submitted. Verification scripts and generated build outputs stayed in temporary directories outside the repository.
 

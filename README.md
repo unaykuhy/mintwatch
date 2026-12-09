@@ -40,14 +40,14 @@ All four committed JPEGs are 1440 x 1080, between 300,000 and 350,000 bytes, and
 
 - [Board](screenshots/1-board.jpg)
 - [Protocol detail](screenshots/2-detail.jpg)
-- [Filtered board](screenshots/3-filtered.jpg)
-- [Complete ten-step plan](screenshots/4-detail-plan.jpg)
+- [Complete ten-step plan](screenshots/3-detail-plan.jpg)
+- [Filtered board](screenshots/4-filtered.jpg)
 
 ## Validation and release status
 
-See [QA.md](QA.md) for the section 0-23 audit, inherited-gap evidence, final validation and release gates. Two isolated Node 22 builds produce 19 byte-identical files. All 198 detail layouts pass clipping checks. The browser reports zero errors and zero remote requests. The compiled evaluator matches src/farm.ts across 1,584 evaluations and 13 result fields.
+See [QA.md](QA.md) for the Round 4 defect audit and earlier feature validation. The Round 4 builds use Node 24.22.1 and produce byte-identical output directories. All 198 detail layouts pass label-boundary and horizontal-overflow checks. The browser reports zero errors and zero remote requests. The earlier evaluator audit compares src/farm.ts across 1,584 evaluations and 13 result fields.
 
-Dashboard source is 64,616 bytes; dossier text is 65,454 bytes with no omitted source. The vendor builder and seven protected model modules are unchanged during this continuation. Earlier row-10 work introduced independent jackknife+ testing and ten-step plans. The project is MIT licensed; see [LICENSE](LICENSE). Font licensing is in [FONT-LICENSE](FONT-LICENSE).
+Dashboard source is 64,595 bytes; dossier text is 65,433 bytes with no omitted source. The board is byte-identical to the redesign baseline; main.ts, the model and the vendor builder are unchanged. Earlier row-10 work introduced independent jackknife+ testing and ten-step plans. The project is MIT licensed; see [LICENSE](LICENSE). Font licensing is in [FONT-LICENSE](FONT-LICENSE).
 
 GitHub About, homepage and required topics were verified with a read-only API call. The three live badges use official repository templates; they do not claim a submitted rank.
 
