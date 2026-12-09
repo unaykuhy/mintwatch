@@ -1,3 +1,33 @@
+# Round 4, Sankey fix session 4
+
+Verified on December 9, 2026, from clean HEAD `ba2b622`. This session changes only the remaining Sankey label defect and refreshes shot 1. The data, model, counts, seven right-side labels, and three visible board rows are preserved.
+
+| File | Change |
+|---|---|
+| `src/hero-copy.ts` | Move the three Snapshot flow bands from x=210–390 to x=9–216, connected to the source bar. Move only their destination edge down 16 SVG units so every band starts below the Snapshot text. Child-flow paths are unchanged. |
+| `dashboard/hero.js` | Move the complete middle labels from x=164 to x=240, to the right of all three main bands. |
+| `screenshots/1-board.jpg` | Fresh 1440 × 1080 dark capture at CSS zoom 0.70, device scale 1, JPEG quality 90; 322,560 bytes. |
+| `QA.md` | Record the before/after geometry and verification results. |
+
+Before, the middle text began at x=164 while the bands occupied x=210–390: the numbers 144, 416 and 198 landed on colored bands. After, the bands end at x=216 and all three labels begin at x=240, leaving a 24-unit gap. Rendered SVG bounding boxes confirm that none of the three labels intersects any flow band. “Excluded 144”, “Token recorded 416” and “Pre-token 198” are fully readable against the dark background. The first flow starts at x=9, y=20, directly beside the source bar and below “Snapshot 758”.
+
+The seven right labels retain x=842 and baselines y=20/48/76/104/132/160/188, a uniform 28-unit interval. Their bands and labels are unchanged. Sentora Curator, Steakhouse Financial and Gauntlet remain complete; Gauntlet ends at y=1076.56 in the 1080px frame. Pixel comparison against the starting shot finds changes only within x=783–1056, y=271–400, inside the Sankey; the rest of shot 1 is pixel-identical.
+
+Full-size shot 1, a native Sankey crop, and a 2× inspection crop were reviewed, including an independent agent review. Text is sharp, numbers are clear, and there are no new overlaps, truncations or cutoffs. Crops and temporary build output stay outside the repository. The committed screenshot is a direct Chromium capture, with no resizing or post-processing.
+
+| Screenshot | Bytes | Verification |
+|---|---:|---|
+| `1-board.jpg` | 322,560 | Fresh capture; clear Sankey labels and three complete rows |
+| `2-detail.jpg` | 312,087 | Fresh verification capture is byte-identical to the existing file |
+| `3-detail-plan.jpg` | 329,081 | Fresh verification capture is byte-identical to the existing file |
+| `4-filtered.jpg` | 326,458 | Fresh verification capture is byte-identical to the existing file |
+
+All four images are 1440 × 1080 and remain within the 300–350 KB target and 512 KiB cap. All four routes render in headless Chromium with zero console/page errors and zero remote requests. Local fonts are ready before capture; dark theme, still/reduced-motion mode and zoom 0.70 are verified.
+
+Two final `main.ts` runs under Node 24.22.1 produce byte-identical output directories, including screenshots and dossier. Dashboard source remains **64,576 / 65,536 bytes**, with no minification added. There are zero HTTP(S) references in `dashboard/index.html` and `dashboard/app.css`; the existing `hero.js` SVG namespace DOM call is untouched. The scoped Impeccable detector reports no findings.
+
+Board SHA-256 remains `f1adb5967b359431e43fe723383fea00ec6886f0964518020e7fe7a5d7927b25`. Verification confirms 198 unique rows, exact ranks 1–198, non-increasing implied values, 40/40 watchlist slugs, ten valid farm-step strings per row, and written lanes/reasons for all 758 protocols: 198 ranked + 416 token-recorded/priced peers + 144 excluded. No bundle, kit check or submission was run.
+
 # Round 4, fix session 3
 
 This December 9, 2026 verification supersedes the screenshot and source counts below. The session started at `e1c88f1`; it preserves the removed favicon, 420px board radar, and Sankey right labels at x=842 with y=20/48/76/104/132/160/188. No data, model, number, or feature was changed.

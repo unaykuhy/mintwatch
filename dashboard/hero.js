@@ -74,7 +74,7 @@ function sankey(){
  const mainY={excluded:36,recorded:104,ranked:172},childY={Bridge:20,'Liquid staking':48,Exchange:76,'Versioned/wrapped':104,watchlist:132,early:160,'off-list':188};
  C.flows.forEach(p=>{
   key(add(s,'path',{d:p.path,f:p.color,opacity:.5,c:'flow','data-lane':p.key}),p.label,()=>jump(p.key));
-  const main=p.key in mainY,x=main?164:842,y=main?mainY[p.key]:childY[p.key];
+  const main=p.key in mainY,x=main?240:842,y=main?mainY[p.key]:childY[p.key];
   key(add(s,'text',{x,y,c:'sl'},p.label),p.label,()=>jump(p.key));
  });
  n.append(s,txt('p',`${U.length} = ${R.length} + ${count('recorded')} + ${count('excluded')} · reconciled ✓`,'equation'),alternative(T.countHeads,Object.entries(C.counts)));return n;
