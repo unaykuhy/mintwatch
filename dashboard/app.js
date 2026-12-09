@@ -99,7 +99,7 @@ function render(){
  root.replaceChildren();const shell=div('shell',header(),nav()),rows=list();document.documentElement.dataset.density=st.density;
  if(st.page==='board'){
   if(!V.active())shell.append(H.hero(),H.kpis());shell.append(preflight(),H.scenarioBar());
-  const controls=V.controls();controls.querySelector('.fs').prepend(T('span',(V.active()?C.filtersOn:C.filtersOff)+' · '+rows.length+' of '+R.length+' protocols','count'));shell.append(controls,div('tabs',...C.layouts.map(([v,label])=>el('button',{t:label,p:st.layout===v,o:()=>{st.layout=v;render();}})),btn(st.density==='compact'?C.comfortable:C.compact,()=>{st.density=st.density==='compact'?'comfortable':'compact';render();})),P.controls());
+  const controls=V.controls();controls.querySelector('.fs').prepend(T('span',(V.active()?C.filtersOn:C.filtersOff)+' · '+rows.length+' of '+R.length+' protocols','count'));shell.append(controls,div('tabs',...C.layouts.map(([v,label])=>el('button',{t:label,p:st.layout===v,o:()=>{st.layout=v;render();}})),btn(st.density==='compact'?C.comfortable:C.compact,()=>{st.density=st.density==='compact'?'comfortable':'compact';render();}),...P.controls().childNodes));
   if(V.active()&&!V.excluded())shell.append(V.summary(rows));const lane=H.notRanked();shell.append(lane||alternative(rows)||T('span',''));
   if(!lane&&st.layout!=='calendar')shell.append(table(rows));if(!rows.length)shell.append(T('p',C.noMatches));
  }else if(st.page==='radar')shell.append(H.radar(true),H.scenarioBar());

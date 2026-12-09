@@ -28,9 +28,9 @@ a:focus.skip { left: 12px; }
 .bh,.kr,.sfs,.dv,.hg,.gantt,.g-row,.fo,.eg,.mp{display:grid;gap:10px}
 .bh{grid-template-columns:1.08fr .92fr;gap:32px;padding:0}
 .bh>.rp .radar{height:420px}
-.decision h1{font-size:40px;line-height:1.12;margin:12px 0}
+.decision h1{font-size:40px;line-height:1.12;margin:8px 0}
 .sa{font-size:20px;color:var(--a)}
-.insights{margin:12px 0}
+.insights{margin:4px 0}
 .tp,.inline{background:var(--h)}
 .tp .eyebrow{display:block}
 .tp,.kt,.dsec,.sb,.radar-selected{padding:8px 12px}
