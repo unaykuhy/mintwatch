@@ -105,7 +105,7 @@ tbody tr:hover{background:var(--h)}
 .d-bridge{grid-column:span 8}
 .vf>b{font:650 44px var(--f)}
 .vf svg{height:66px}
-.gantt{grid-template-columns:repeat(3,1fr)}
+.gantt{grid-template-columns:repeat(5,minmax(0,1fr))}
 .g-row{grid-template-columns:16px 25px 1fr;border-bottom:var(--l)}
 .g-copy,.g-row>p{grid-column:1/-1}
 .g-copy b,.g-copy small{display:block}
@@ -147,13 +147,18 @@ dialog::backdrop{background:#060a13bb}
 .early{border-color:#6fa8ff}
 .sankey{height:206px}
 .kt strong.scenario-kpi{font-size:23px;white-space:nowrap;overflow-wrap:normal}
-.d-nearest svg{max-width:none}
+.d-nearest{grid-column:span 6}
+.d-similar,.d-counter{grid-column:1/-1}
+.si{display:flex;flex-wrap:wrap;gap:8px}
+.sc{flex:1;text-align:left}
+.sc b,.sc span{display:block}
+.si>p{flex-basis:100%}
 .odds-grid{display:grid;grid-template-columns:120px 1fr;gap:8px}
 .odds-grid>.og{grid-row:span 2}
 .odds-grid>figure:nth-last-of-type(1),.odds-grid>p{grid-column:1/-1}
 .og>span{display:block;color:var(--m);font-size:13px}
 .d-curve svg,.d-launch svg,.d-sensitivity svg,.d-cost svg{max-width:560px}
 .dsec{overflow:visible}
-.risk-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.rf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:8px;background:var(--h);border:var(--l);border-radius:8px}
+.risk-list{display:grid;gap:12px}
+.rf{display:grid;gap:4px}
 @media(max-width:900px){.radar-selected{grid-column:1;grid-row:auto}}

@@ -45,6 +45,11 @@ export default function detailView(universe: any[], board: any[], value: any, ev
       ],
       facts: `TVL ${money(row.tvl_usd)} · 7d ${row.change_7d ?? 'n/a'}% · no token for ${row.no_token_age_years?.toFixed(1) ?? 'unknown'} yr · listed ${raw.listed_at || 'unknown'}. Listing-age proxy; conditional bands/ranks.`,
       agePeerNote: `${(rate * 100).toFixed(0)}% of ${similar.length} size/age peers record a token; listing-age proxy.`,
+      rules: node('div', { class: 'risk-list' },
+        node('div', { class: 'rf' }, node('b', {}, 'Weekly exit gate'), node('span', {}, row.farm_plan.find((step: any) => step.week === 2).gate)),
+        node('div', { class: 'rf' }, node('b', {}, 'Exit actions'), node('span', {}, row.farm_plan.find((step: any) => step.week === 3).action)),
+        node('div', { class: 'rf' }, node('b', {}, 'Snapshot flags'), node('span', {}, row.risk_flags.length ? row.risk_flags.map((flag: string) => flag.replaceAll('_', ' ')).join(' · ') : 'No data-triggered exit flag')),
+        node('div', { class: 'rf' }, node('b', {}, 'Missing evidence'), node('span', {}, copy.absent.join(' · ') + ': not in snapshot'))),
       counter: [
         ...(older ? [`${older.name}: no token recorded after ${older.no_token_age_years.toFixed(1)} listing-age years; ${money(older.tvl_usd)} TVL.`] : []),
         `${(100 * eventRate).toFixed(1)}% cohort token rate; ${(100 * rate).toFixed(0)}% among size/age peers. This page never says a token will launch.`,
@@ -98,7 +103,7 @@ export default function detailView(universe: any[], board: any[], value: any, ev
     sensitivity.forEach((part: any, index: number) => { const y = 20 + index * 32; text(4, y + 4, part.name, 'start'); rect(sensitivityX(part.low), y - 7, Math.max(2, sensitivityX(part.high) - sensitivityX(part.low)), 14, '#72bd9e'); line(sensitivityX(iv), y - 10, sensitivityX(iv), y + 10); });
     finish('tornado', 560, 42 + sensitivity.length * 32, sensitivity.map((part: any) => [part.name, part.low, part.high]));
     const ratioMax = Math.max(...nearest.map((p: any) => p.mcap_usd / p.tvl_usd), 1);
-    nearest.forEach((p: any, index: number) => { const y = 20 + index * 26; text(4, y, p.name, 'start'); rect(300, y - 12, p.mcap_usd / p.tvl_usd / ratioMax * 240, 15, '#72bd9e'); });
+    nearest.forEach((p: any, index: number) => { const y = 20 + index * 26, ratio = p.mcap_usd / p.tvl_usd; text(4, y, p.name, 'start'); rect(220, y - 12, ratio / ratioMax * 230, 15, '#72bd9e'); text(548, y, '×' + ratio.toFixed(3), 'end'); });
     finish('peers', 560, nearest.length * 26 + 18, nearest.map((p: any) => [p.name + ' / ' + p.category, p.tvl_usd, p.mcap_usd, p.mcap_usd / p.tvl_usd, log(p.mcap_usd / evidence.predictions.find((v: any) => v.slug === p.slug).predicted)]));
     bins.forEach((v, index) => rect(8 + index * 53, 46 - v / Math.max(...bins, 1) * 40, 47, v / Math.max(...bins, 1) * 40, '#72bd9e'));
     finish('ages', 560, 54, bins.map((v, index) => [index === 9 ? '≥4.5' : `${index / 2}–${(index + 1) / 2}`, v]));
