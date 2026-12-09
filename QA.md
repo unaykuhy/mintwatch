@@ -1,3 +1,36 @@
+# Round 4, fix session 3
+
+This December 9, 2026 verification supersedes the screenshot and source counts below. The session started at `e1c88f1`; it preserves the removed favicon, 420px board radar, and Sankey right labels at x=842 with y=20/48/76/104/132/160/188. No data, model, number, or feature was changed.
+
+| Fix | Before | After |
+|---|---|---|
+| Board frame | Only Sentora and Steakhouse fit; the current baseline put Gauntlet's bottom at y=1118.41 | Tighter headline/insight spacing and one view/export toolbar put Gauntlet's complete row at y=1027.28–1076.56 |
+| D5 odds inputs | The disclosure was closed | It opens by default and shows Listing-age proxy 1.49 years, Conditional cohort odds 45.8%, and selected terms age, growth_7d, category. Responsive columns retain the complete D2–D9 frame; D8/D9 end at y=1073 |
+| Filtered frame | TVL capture sorting produced ranks 2,3,5,6,4,18,7,10 | Capture state sorts implied value descending. Eleven complete rows read 2,3,4,5,6,7,8,10,11,12,13; RockawayX is rank 8; the subtitle says “sorted by implied value” |
+
+Changes are limited to `dashboard/app.css`, `dashboard/app.js`, `dashboard/detail.js`, the four screenshots, and this verification record. The filtered summary uses less height so rank 13 ends at y=1077.22. The odds table stacks at narrow widths without horizontal overflow. Shot 3 was refreshed because expanded D5 slightly changes its scroll position; it still contains D8–D14, all ten farm steps, the entire nearest-peer caption/control, and the counter-case. Full frames and native crops were inspected independently by two agents; no new overlap, truncation, cut-off, or blurry text was found.
+
+Capture settings: native 1440 × 1080 JPEG, device scale 1, CSS zoom 0.70, dark theme, still/reduced-motion mode, local fonts ready, direct file rendering in headless Chromium. No resizing or image post-processing was applied. Temporary builds, scripts, and inspection crops stayed outside the repository.
+
+| Screenshot | JPEG quality | Bytes | Verified content |
+|---|---:|---:|---|
+| `1-board.jpg` | 90 | 322,238 | Three complete ranked rows and one evenly spaced Sankey label column |
+| `2-detail.jpg` | 96 | 312,087 | Expanded Odds inputs, complete D2–D9 |
+| `3-detail-plan.jpg` | 89 | 329,081 | Complete D8–D14 and all ten plan steps |
+| `4-filtered.jpg` | 92 | 326,458 | Eleven complete rows in ascending rank order, including RockawayX |
+
+All four fall within the 300–350 KB target and below the 512 KiB cap. Closing captures were made directly from the final build and inspected again at full size and in native text crops.
+
+Reproducible capture state: `#/board?still=1&state=...` with JSON `{"density":"compact"}` for shot 1; `#/p/steakhouse-financial?still=1&state=...` with the same state for shots 2–3; and `{"density":"compact","sort":[["value",-1]],"filters":{"tier":"watchlist"}}` for shot 4. URL-encode the state JSON. Shot 3 scrolls the detail dialog until D8 begins at approximately y=8.
+
+Two final `main.ts` runs under Node 24.22.1 produced byte-identical output directories, including dashboard, screenshots, and dossier; recursive diff returned no differences. Dashboard text source measures **64,576 / 65,536 bytes**; dossier text measures **65,414 / 65,536 bytes** and includes all ten HTML/CSS/JS files completely. No source was minified. Zero `http(s)` strings occur in `dashboard/index.html` and `dashboard/app.css`; the existing SVG DOM namespace call in `hero.js` is untouched.
+
+All four screenshot routes rendered with **zero console/page errors and zero remote requests**. Final build captures were compared byte-for-byte to their committed images. Filter sort survives reload. The odds disclosure remains interactive and the narrow layout keeps its expanded table within the section width. The single Impeccable detector run flagged only the inherited watchlist left border, retained as the explicit concept encoding; no unrelated redesign was applied.
+
+`main.ts`, all `src/` and `lib/` files, the vendor builder, `board.json`, and `data.js` are unchanged from the starting build. Board SHA-256 remains `f1adb5967b359431e43fe723383fea00ec6886f0964518020e7fe7a5d7927b25`. Checks confirm 198 unique rows, exact ranks 1–198, non-increasing implied values, watchlist coverage 40/40, ten farm strings per row (267–433 characters), and a written lane/reason for all 758 protocols: 198 ranked + 416 token-recorded/priced peers + 144 excluded.
+
+Fix groups were committed and pushed separately: `b66b730` (board), `8b070b3` (odds), and `2c6a3bc` (filtered frame and refreshed plan). Final screenshot encoding and this evidence record are included in the closing commit. No bundle, kit check, or submission was run.
+
 # Round 4 redesign verification
 
 Validated on December 9, 2026, from baseline `18daca1`. This section supersedes the screenshot names, source-byte counts and environment details in the historical feature audit below. All revisions were authored in this session within this repository. Build data, browser captures and inspection crops stayed outside the repository; only the four requested screenshots were written to `screenshots/`. No other project's code was read or copied. No bundle, kit check or submission was run.
