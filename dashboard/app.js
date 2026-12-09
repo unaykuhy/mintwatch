@@ -61,7 +61,9 @@ function open(slug){
  d.onkeydown=e=>{if(e.key!=='Tab')return;const a=[...d.querySelectorAll('button,input,a,select')];if(document.activeElement===a[e.shiftKey?0:a.length-1]){e.preventDefault();a[e.shiftKey?a.length-1:0].focus();}};
 }
 function header(){
- const logo=new DOMParser().parseFromString(decodeURIComponent(document.querySelector('link[rel=icon]').getAttribute('href').split(',')[1]),'image/svg+xml').documentElement;logo.setAttribute('width',24);logo.setAttribute('height',24);logo.setAttribute('aria-hidden','true');
+ const logo=H.svg('svg',{v:'0 0 32 32',w:24,h:24,u:'true'});
+ for(const r of [14,9,4])H.add(logo,'circle',{cx:16,cy:16,r,f:'none',s:'var(--a)'});
+ H.add(logo,'path',{d:'M16 16L27 5',s:'var(--a)'});H.add(logo,'circle',{cx:22,cy:10,r:2,f:'var(--g)'});
  const theme=document.documentElement.dataset;
  return el('header',{c:'top'},div('brand',logo,T('span','MINTWATCH','bn')),div('tm',T('span',copy('provenance',D.as_of,R.length)),btn(theme.theme==='light'?C.themeDark:C.themeLight,()=>{theme.theme=theme.theme==='light'?'dark':'light';try{localStorage.setItem('mintwatch-theme',theme.theme);}catch{}render();}),el('button',{t:C.contrast,p:theme.contrast==='1',o:()=>{theme.contrast=theme.contrast==='1'?'':'1';render();}})));
 }
