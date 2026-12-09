@@ -39,33 +39,44 @@ function recompute(){
 }
 const table=window.mwTable;
 const alternative=(heads,rows)=>E('details',null,txt('summary',T.table),table(heads,rows));
-function radar(full=false){
+function radar(full=false,compact=false){
  const metric=C.radius.some(r=>r[0]===state.metric)?state.metric:'value';state.metric=metric;
  const select=E('select',{id:'radius-metric',a:T.radius},C.radius.map(([value,t])=>E('option',{value,t})));
  select.value=metric;select.onchange=()=>{state.metric=select.value;draw();};
- const n=E('section',{c:'rp'+(full?' full-radar':''),a:T.radar},div('vh',txt('h2',T.radar),select)),s=svg('svg',{v:'-28 -24 696 688',c:'radar',r:'group',a:T.radarAlt});
+ const n=E('section',{c:'rp'+(full?' full-radar':''),a:T.radar},div('vh',txt('h2',T.radar),select)),root=svg('svg',{v:compact?'280 30 600 600':'0 0 1160 688',c:'radar',r:'group',a:T.radarAlt}),s=svg('g',{transform:'translate(260 0)'});root.append(s);
  C.sectors.forEach(p=>{add(s,'path',{c:'sector',d:p.path});add(s,'text',{x:p.x,y:p.y,c:'sel',transform:p.rotate},p.name);});
  const vals=R.map(r=>metric==='odds'?r.token_odds:metric==='net'?net(r):r.implied_value_usd),lo=Math.min(...vals),hi=Math.max(...vals),log=x=>Math.log(Math.max(x,1e-9));
  const rad=x=>290*(metric==='net'?(hi-x)/(hi-lo||1):(log(hi)-log(x))/(log(hi)-log(lo)||1));
  (metric==='value'?[5e7,2e7,5e6,1e6]:metric==='odds'?[.8,.5,.2,.05]:[hi,hi+(lo-hi)/3,hi+2*(lo-hi)/3,lo]).forEach(v=>{const r=rad(v);if(r>=0&&r<=290){add(s,'circle',{cx:320,cy:320,r,c:'rri'});add(s,'text',{x:320,y:Math.max(34,316-r),c:'rla','text-anchor':'middle'},metric==='odds'?Math.round(100*v)+'%':$(v));}});
  const maxTVL=Math.max(...R.map(r=>r.tvl_usd)),dots=R.map((r,i)=>{const p=C.positions[i],d=Math.max(0,Math.min(290,rad(vals[i])));return {r,x:320+d*p.cos,y:320+d*p.sin};});
  const choose=r=>{hide();if(!full)return open(r.slug);state.radarslug=r.slug;draw();};
- const names=dots.slice(0,10).map(p=>({...p,side:p.x>=320?1:-1,ly:p.y}));
- for(const side of [-1,1]){const a=names.filter(p=>p.side===side).sort((a,b)=>a.ly-b.ly||a.r.rank-b.r.rank);
- for(let k=0;k<10;k++)a.forEach((p,i)=>{p.ly=Math.max(66,Math.min(574,p.ly));if(i&&p.ly-a[i-1].ly<37){const d=(37-p.ly+a[i-1].ly)/2;p.ly+=d;a[i-1].ly-=d;}});}
- names.forEach(p=>{const x=p.side===1?414:226;add(s,'path',{d:`M${p.x} ${p.y} L${x} ${p.ly}`,f:'none',s:'var(--m)'});key(add(s,'text',{x:x+p.side*4,y:p.ly,c:'bl','text-anchor':p.side===1?'start':'end'},p.r.name),p.r.name,()=>choose(p.r));});
+ const names=dots.slice(0,10).map(p=>({...p,side:p.x>=320?1:-1}));
+ for(const side of [-1,1]){
+  const group=names.filter(p=>p.side===side).sort((a,b)=>a.y-b.y||a.r.rank-b.r.rank);
+  group.forEach((p,i)=>{p.ly=58+(group.length===1?0:570*i/(group.length-1));});
+ }
+ names.forEach(p=>{
+  const x=p.side===1?630:18;
+  add(s,'path',{d:`M${p.x} ${p.y} L${x} ${p.ly}`,f:'none',s:'var(--m)'});
+  key(add(s,'text',{x:x+p.side*8,y:p.ly+8,c:'bl','text-anchor':p.side===1?'start':'end'},p.r.name),p.r.name,()=>choose(p.r));
+ });
  dots.slice().reverse().forEach(({r,x,y})=>{const dot=add(s,'circle',{cx:x,cy:y,r:Math.max(3,14*Math.sqrt(r.tvl_usd/maxTVL)),c:'blip','data-slug':r.slug,f:ink[r.farm.verdict],opacity:.35+.65*r.token_odds,s:r.tier==='watchlist'?'#8062d9':'#fff','stroke-width':r.tier==='watchlist'?2.4:.8});
  key(dot,r.name+', '+$(r.implied_value_usd)+', '+r.farm.verdict,()=>choose(r));
  dot.onmouseenter=dot.onfocus=e=>{brush(r.slug);if(!tip)return;tip.replaceChildren(txt('b',r.name),txt('span',say('tipValue',$(r.implied_value_usd),(100*r.token_odds).toFixed(1))),txt('span',say('tipFarm',r.farm.verdict,$(net(r)),setup(r))));tip.hidden=false;const b=e.currentTarget.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-285,b.x+18))+'px';tip.style.top=Math.max(8,Math.min(innerHeight-100,b.y+15))+'px';};dot.onmouseleave=dot.onblur=hide;
  });
- n.append(s,txt('p',T.legend,'rl'),alternative(T.radarHeads,R.map(r=>[r.name,r.category,r.implied_value_usd,r.tvl_usd,r.token_odds,r.farm.verdict])));
+ n.append(root,txt('p',T.legend,'rl'),alternative(T.radarHeads,R.map(r=>[r.name,r.category,r.implied_value_usd,r.tvl_usd,r.token_odds,r.farm.verdict])));
  if(metric!=='value')n.append(txt('p',say('metric',metric==='odds'?'token odds':'net per hour')));
  if(full){const r=R.find(r=>r.slug===state.radarslug)||pick;n.append(E('aside',{c:'radar-selected'},txt('h2',r.name),txt('p',say('tipValue',$(r.implied_value_usd),(100*r.token_odds).toFixed(1))),txt('p',say('tipFarm',r.farm.verdict,$(net(r)),setup(r))),btn('Open detail →',()=>open(r.slug))));}return n;
 }
 function sankey(){
- const n=E('section',{c:'universe'},div('vh',txt('h3',T.sankey),btn('Reset lanes',()=>jump('ranked')))),s=svg('svg',{v:'0 0 600 206',c:'sankey',r:'group',a:T.sankeyAlt});s.style.height='126px';
+ const n=E('section',{c:'universe'},div('vh',txt('h3',T.sankey),btn('Reset lanes',()=>jump('ranked')))),s=svg('svg',{v:'0 0 1120 206',c:'sankey',r:'group',a:T.sankeyAlt});
  add(s,'rect',{x:2,y:20,w:7,h:154,f:'#8a9c91'});key(add(s,'text',{x:12,y:12,c:'sl'},'Snapshot '+U.length),'Show snapshot',()=>jump('snapshot'));
- C.flows.forEach(p=>{key(add(s,'path',{d:p.path,f:p.color,opacity:.5,c:'flow','data-lane':p.key}),p.label,()=>jump(p.key));key(add(s,'text',{x:p.x,y:p.y,c:'sl'},p.label),p.label,()=>jump(p.key));});
+ const mainY={excluded:36,recorded:104,ranked:172},excludedY={Bridge:32,'Liquid staking':74,Exchange:116,'Versioned/wrapped':158},tierY={watchlist:62,early:112,'off-list':162};
+ C.flows.forEach(p=>{
+  key(add(s,'path',{d:p.path,f:p.color,opacity:.5,c:'flow','data-lane':p.key}),p.label,()=>jump(p.key));
+  const main=p.key in mainY,x=main?164:p.key in excludedY?456:790,y=main?mainY[p.key]:p.key in excludedY?excludedY[p.key]:tierY[p.key];
+  key(add(s,'text',{x,y,c:'sl'},p.label),p.label,()=>jump(p.key));
+ });
  n.append(s,txt('p',`${U.length} = ${R.length} + ${count('recorded')} + ${count('excluded')} · reconciled ✓`,'equation'),alternative(T.countHeads,Object.entries(C.counts)));return n;
 }
 function hero(){
@@ -82,7 +93,7 @@ function mini(i){
 function kpis(){
  const tiles=[...C.tiles,[`${counts.FARM} FARM / ${counts.WATCH} WATCH`,`Best ${$(Math.max(...R.map(net)))}/h · ${counts.SKIP} SKIP / ${counts.WAIT} WAIT`,C.kpiNotes[4]]];
  const tables=[...D.ui.kpi_tables,{heads:['Protocol','Net/h ($)'],rows:R.map(r=>[r.name,net(r)])}];
- return E('section',{c:'kr',a:T.summary},tiles.map((t,i)=>E('article',{c:'kt'},txt('h3',C.kpiLabels[i]),txt('strong',t[0]),txt('span',t[1],'ks'),mini(i),txt('p',t[2]),alternative(tables[i].heads,tables[i].rows))));
+ return E('section',{c:'kr',a:T.summary},tiles.map((t,i)=>E('article',{c:'kt'},txt('h3',C.kpiLabels[i]),txt('strong',t[0],i===4?'scenario-kpi':''),txt('span',t[1],'ks'),mini(i),txt('p',t[2]),alternative(tables[i].heads,tables[i].rows))));
 }
 function scenarioBar(){
  const n=E('section',{c:'sb',a:T.scenario});

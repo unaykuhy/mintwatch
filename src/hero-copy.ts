@@ -29,9 +29,9 @@ export default function buildHeroCopy(U: any[], R: any[], diagnostics: { value: 
   const scale = 154 / U.length;
   branches.forEach(([key, label, kids], i) => {
     const h = counts[key]! * scale, color = [ink.SKIP, '#8a9c91', ink.FARM][i]!;
-    flow(85, 155, from, to, h, color, key, label + ' ' + counts[key]);
+    flow(210, 390, from, to, h, color, key, label + ' ' + counts[key]);
     let y = to;
-    kids.forEach(k => { const h = counts[k]! * scale; flow(285, 400, y, sub, h, k === 'watchlist' ? '#8062d9' : color, k, k + ' ' + counts[k]); y += h; sub += Math.max(21, h) + 1; });
+    kids.forEach(k => { const h = counts[k]! * scale; flow(650, 830, y, sub, h, k === 'watchlist' ? '#8062d9' : color, k, k + ' ' + counts[k]); y += h; sub += Math.max(21, h) + 1; });
     from += h; to += h + 7;
   });
   const V = diagnostics.value.typicalMiss, O = diagnostics.odds, Cf = diagnostics.conformal;
