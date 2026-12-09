@@ -24,5 +24,7 @@ export default function buildViewsCopy(board: any[]) {
     sorts: { rank: 'rank', name: 'protocol name', tvl: 'TVL', age: 'listing age', odds: 'token odds', launch: 'if-launch value', value: 'implied value', net: 'net per hour' },
     ranges: 'Ranges · TVL / odds / value / time', search: 'Search name, slug, category, chain', searchAria: 'Search protocols',
     clear: 'Clear filters', save: 'Save view', send: 'Send to Farm Book', title: 'Your filtered field',
+    hoursLabel: 'median h/week per protocol',
+    radarLegend: 'Bright = matches · dim = outside filter',
   };
 }

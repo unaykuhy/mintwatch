@@ -122,6 +122,10 @@ tbody tr:hover{background:var(--h)}
 .mr{width:340px}
 .mr .radar{height:230px}
 .mr .vh,.mr .rl,.mr text,.mr details{display:none}
+.ss{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.filter-stat{display:grid;gap:4px}
+.filter-stat strong{font:24px var(--f)}
+.filter-stat span,.mr>p{font-size:13px;color:var(--m)}
 .eg{grid-template-columns:1fr 1fr}
 .alloc{display:flex;height:180px;gap:2px;color:#16211c}
 .alloc>div{overflow:hidden;overflow-wrap:anywhere}

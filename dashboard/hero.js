@@ -50,7 +50,7 @@ function radar(full=false,compact=false){
  (metric==='value'?[5e7,2e7,5e6,1e6]:metric==='odds'?[.8,.5,.2,.05]:[hi,hi+(lo-hi)/3,hi+2*(lo-hi)/3,lo]).forEach(v=>{const r=rad(v);if(r>=0&&r<=290){add(s,'circle',{cx:320,cy:320,r,c:'rri'});add(s,'text',{x:320,y:Math.max(34,316-r),c:'rla','text-anchor':'middle'},metric==='odds'?Math.round(100*v)+'%':$(v));}});
  const maxTVL=Math.max(...R.map(r=>r.tvl_usd)),dots=R.map((r,i)=>{const p=C.positions[i],d=Math.max(0,Math.min(290,rad(vals[i])));return {r,x:320+d*p.cos,y:320+d*p.sin};});
  const choose=r=>{hide();if(!full)return open(r.slug);state.radarslug=r.slug;draw();};
- const names=dots.slice(0,10).map(p=>({...p,side:p.x>=320?1:-1}));
+ const names=(compact?[]:dots.slice(0,10)).map(p=>({...p,side:p.x>=320?1:-1}));
  for(const side of [-1,1]){
   const group=names.filter(p=>p.side===side).sort((a,b)=>a.y-b.y||a.r.rank-b.r.rank);
   group.forEach((p,i)=>{p.ly=58+(group.length===1?0:570*i/(group.length-1));});
@@ -60,7 +60,7 @@ function radar(full=false,compact=false){
   add(s,'path',{d:`M${p.x} ${p.y} L${x} ${p.ly}`,f:'none',s:'var(--m)'});
   key(add(s,'text',{x:x+p.side*8,y:p.ly+8,c:'bl','text-anchor':p.side===1?'start':'end'},p.r.name),p.r.name,()=>choose(p.r));
  });
- dots.slice().reverse().forEach(({r,x,y})=>{const dot=add(s,'circle',{cx:x,cy:y,r:Math.max(3,14*Math.sqrt(r.tvl_usd/maxTVL)),c:'blip','data-slug':r.slug,f:ink[r.farm.verdict],opacity:.35+.65*r.token_odds,s:r.tier==='watchlist'?'#8062d9':'#fff','stroke-width':r.tier==='watchlist'?2.4:.8});
+ dots.slice().reverse().forEach(({r,x,y})=>{const dot=add(s,'circle',{cx:x,cy:y,r:Math.max(compact?8:3,14*Math.sqrt(r.tvl_usd/maxTVL)),c:'blip','data-slug':r.slug,f:ink[r.farm.verdict],opacity:.35+.65*r.token_odds,s:r.tier==='watchlist'?'#8062d9':'#fff','stroke-width':r.tier==='watchlist'?2.4:.8});
  key(dot,r.name+', '+$(r.implied_value_usd)+', '+r.farm.verdict,()=>choose(r));
  dot.onmouseenter=dot.onfocus=e=>{brush(r.slug);if(!tip)return;tip.replaceChildren(txt('b',r.name),txt('span',say('tipValue',$(r.implied_value_usd),(100*r.token_odds).toFixed(1))),txt('span',say('tipFarm',r.farm.verdict,$(net(r)),setup(r))));tip.hidden=false;const b=e.currentTarget.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-285,b.x+18))+'px';tip.style.top=Math.max(8,Math.min(innerHeight-100,b.y+15))+'px';};dot.onmouseleave=dot.onblur=hide;
  });

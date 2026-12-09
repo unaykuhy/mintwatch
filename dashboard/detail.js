@@ -4,7 +4,7 @@ const {el:E,fmt:F,data:D,rows:RS,svg:S,add:A}=t,U=D.universe,Q=D.evidence,f=R.fa
 const T=(tag,text,c)=>E(tag,{t:text,c}),B=(c,...nodes)=>E('div',{c},...nodes),N=s=>T('p',s,'tiny'),K=(s,fn)=>E('button',{c:'tb',t:s,o:fn});
 const AT=window.mwTable;
 const C=(w,h)=>S('svg',{v:`0 0 ${w} ${h}`,r:'img'}),I=(s,x,y,X,Y)=>A(s,'line',{x1:x,y1:y,x2:X,y2:Y,s:'#899d92'}),J=(s,x,y,w,h,c)=>A(s,'rect',{x,y,w,h,f:c}),X=(s,x,y,v,anchor='middle')=>A(s,'text',{x,y,'text-anchor':anchor},v);
-const H=(s,desc,heads,rows)=>{s.setAttribute('aria-label',desc);s.setAttribute('role',s.namespaceURI.includes('svg')?'img':'group');if(s.namespaceURI.includes('svg')){A(s,'title',{},heads[0]+' chart');A(s,'desc',{},desc+' Exact table follows.')}return E('figure',null,s,E('figcaption',null,N(desc)),E('details',null,T('summary',M.chartTable),AT(heads,rows)))};
+const H=(s,desc,heads,rows)=>{s.setAttribute('aria-label',desc);return E('figure',null,s,E('figcaption',null,N(desc)),E('details',null,T('summary',M.chartTable),AT(heads,rows)))};
 const iv=R.implied_value_usd,raw=U.find(p=>p.slug===R.slug),dom=([tag,attrs,children])=>E(tag,attrs,children.map(c=>typeof c==='string'?c:dom(c)));
 const Z=items=>items.map(({slug,distance:d})=>({p:U.find(p=>p.slug===slug),distance:d}));
 function chart(key){const pool=D.ui.detailViews,d=pool.rows[R.slug][key],s=C(d.width,d.height);d.nodes.forEach(id=>A(s,...pool.nodes[id]));return H(s,key==='peers'?Q.peer_distance+' Bars = cap/TVL.':cp[key],hd[key],pool.tables[d.table]);}
