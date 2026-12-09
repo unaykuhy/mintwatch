@@ -47,7 +47,7 @@ All four committed JPEGs are 1440 x 1080, between 300,000 and 350,000 bytes, and
 
 See [QA.md](QA.md) for the Round 4 defect audit and earlier feature validation. The Round 4 builds use Node 24.22.1 and produce byte-identical output directories. All 198 detail layouts pass label-boundary and horizontal-overflow checks. The browser reports zero errors and zero remote requests. The earlier evaluator audit compares src/farm.ts across 1,584 evaluations and 13 result fields.
 
-Dashboard source is 64,595 bytes; dossier text is 65,433 bytes with no omitted source. The board is byte-identical to the redesign baseline; main.ts, the model and the vendor builder are unchanged. Earlier row-10 work introduced independent jackknife+ testing and ten-step plans. The project is MIT licensed; see [LICENSE](LICENSE). Font licensing is in [FONT-LICENSE](FONT-LICENSE).
+Dashboard source is 64,497 bytes; dossier text is 65,335 bytes with no omitted source. The board is byte-identical to the redesign baseline; main.ts, the model and the vendor builder are unchanged. Earlier row-10 work introduced independent jackknife+ testing and ten-step plans. The project is MIT licensed; see [LICENSE](LICENSE). Font licensing is in [FONT-LICENSE](FONT-LICENSE).
 
 GitHub About, homepage and required topics were verified with a read-only API call. The three live badges use official repository templates; they do not claim a submitted rank.
 

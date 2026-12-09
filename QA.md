@@ -1,3 +1,41 @@
+# Round 4, right-label precision session 5
+
+Verified on December 9, 2026, against baseline `ce347d8`. This record supersedes the screenshot and source counts below. The change aligns all seven right-side Sankey labels with their own band endpoints while preserving the earlier left/middle separation fix.
+
+| File | Change |
+|---|---|
+| `src/hero-copy.ts` | Set child endpoint centers to one 28-unit grid and carry each endpoint center and 24-unit label gap in its metadata. Child source edges, heights, colors, labels, and counts are preserved; all three main flow records remain byte-identical. |
+| `dashboard/hero.js` | Render child labels from their flow metadata with `dominant-baseline="central"`, replacing the independent hard-coded positions. Middle labels retain x=240 and baselines 36/104/172. |
+| `screenshots/1-board.jpg` | Fresh direct Chromium capture: 1440 × 1080, dark, CSS zoom 0.70, device scale 1, JPEG quality 90; 322,826 bytes. |
+| `README.md`, `QA.md` | Update source measurements and record the verified geometry, captures, and build results. |
+
+Before, the right bands ended at x=830 while their labels started at x=842, leaving only 12 units. Their endpoints followed a separate vertical layout. After, every label begins at x=854, exactly 24 units after its endpoint, matching the left/middle gap. Each band endpoint and label share one center; browser text bounding-box centers differ by less than 0.00001 SVG units.
+
+| Right label | Endpoint center before | Shared endpoint/text center after |
+|---|---:|---:|
+| Bridge 43 | 7.368 | 12 |
+| Liquid staking 48 | 29.876 | 40 |
+| Exchange 42 | 51.266 | 68 |
+| Versioned/wrapped 11 | 70.117 | 96 |
+| watchlist 40 | 95.063 | 124 |
+| early 138 | 127.018 | 152 |
+| off-list 20 | 144.069 | 180 |
+
+The seven labels remain in one column at uniform 28-unit intervals. Native and 4× right-label crops and the complete frame were reviewed, including an independent agent review: each label reads as its band's label, with no floating text, new overlap, truncation, cutoff, or blur. Pixel comparison with the committed baseline confines all changes to x=1144–1425, y=271–401, within the right Sankey. The left/middle Sankey and the rest of shot 1 are pixel-identical. Sentora Curator, Steakhouse Financial, and Gauntlet remain complete; Gauntlet ends at y=1076.5625.
+
+| Screenshot | Bytes | Fresh capture verification |
+|---|---:|---|
+| `1-board.jpg` | 322,826 | Seven precisely aligned right labels and three complete board rows |
+| `2-detail.jpg` | 312,087 | Byte-identical to the existing file |
+| `3-detail-plan.jpg` | 329,081 | Byte-identical to the existing file |
+| `4-filtered.jpg` | 326,458 | Byte-identical to the existing file |
+
+The captures use headless Chromium 159.0.8154.6, the full Chromium executable, with local fonts ready, still/reduced-motion mode, dark theme, CSS zoom 0.70, and device scale 1. Shots 2–4 retain JPEG qualities 96/89/92. All four are sharp 1440 × 1080 frames, within the 300–350 KB target and below 512 KiB. All four routes report zero console/page errors and zero remote requests. No capture was resized or post-processed; temporary captures, crops, and build outputs remain outside the repository.
+
+Two final `main.ts` runs under Node 24.22.1 produce byte-identical output directories, including dashboard, screenshots, and dossier. Generated dashboard source is **64,497 / 65,536 bytes**; dossier text is **65,335 / 65,536 bytes** with all ten source files present. No minification was added. HTTP(S) references remain absent from `dashboard/index.html` and `dashboard/app.css`; the existing SVG namespace DOM call at `dashboard/hero.js:18` is untouched. The scoped Impeccable detector reports no findings.
+
+The board SHA-256 remains `f1adb5967b359431e43fe723383fea00ec6886f0964518020e7fe7a5d7927b25`. Checks confirm 198 unique rows, exact ranks 1–198, non-increasing implied values, 40/40 watchlist coverage, ten valid farm strings per row, and a written lane and reason for all 758 protocols: 198 ranked + 416 token-recorded/priced peers + 144 excluded. No model, number, or protocol data changed. No bundle, kit check, or submission was run.
+
 # Round 4, Sankey fix session 4
 
 Verified on December 9, 2026, from clean HEAD `ba2b622`. This session changes only the remaining Sankey label defect and refreshes shot 1. The data, model, counts, seven right-side labels, and three visible board rows are preserved.
