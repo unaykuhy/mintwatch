@@ -71,11 +71,11 @@ function radar(full=false,compact=false){
 function sankey(){
  const n=E('section',{c:'universe'},div('vh',txt('h3',T.sankey),btn('Reset lanes',()=>jump('ranked')))),s=svg('svg',{v:'0 0 1120 206',c:'sankey',r:'group',a:T.sankeyAlt});
  add(s,'rect',{x:2,y:20,w:7,h:154,f:'#8a9c91'});key(add(s,'text',{x:12,y:12,c:'sl'},'Snapshot '+U.length),'Show snapshot',()=>jump('snapshot'));
- const mainY={excluded:36,recorded:104,ranked:172},childY={Bridge:20,'Liquid staking':48,Exchange:76,'Versioned/wrapped':104,watchlist:132,early:160,'off-list':188};
+ const mainY={excluded:36,recorded:104,ranked:172};
  C.flows.forEach(p=>{
   key(add(s,'path',{d:p.path,f:p.color,opacity:.5,c:'flow','data-lane':p.key}),p.label,()=>jump(p.key));
-  const main=p.key in mainY,x=main?240:842,y=main?mainY[p.key]:childY[p.key];
-  key(add(s,'text',{x,y,c:'sl'},p.label),p.label,()=>jump(p.key));
+  const main=p.key in mainY,x=main?240:p.x,y=main?mainY[p.key]:p.y;
+  key(add(s,'text',{x,y,c:'sl',...(main?{}:{'dominant-baseline':'central'})},p.label),p.label,()=>jump(p.key));
  });
  n.append(s,txt('p',`${U.length} = ${R.length} + ${count('recorded')} + ${count('excluded')} · reconciled ✓`,'equation'),alternative(T.countHeads,Object.entries(C.counts)));return n;
 }

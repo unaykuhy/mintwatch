@@ -21,17 +21,17 @@ export default function buildHeroCopy(U: any[], R: any[], diagnostics: { value: 
     return { slug: r.slug, cos: Math.cos(a), sin: Math.sin(a) };
   });
   const flows: Array<{ path: string; label: string; x: number; y: number; key: string; color: string }> = [];
-  const flow = (x1: number, x2: number, y1: number, y2: number, h: number, color: string, key: string, label: string) => {
+  const flow = (x1: number, x2: number, y1: number, y2: number, h: number, color: string, key: string, label: string, centered = false) => {
     const m = (x1 + x2) / 2;
-    flows.push({ path: `M${x1} ${y1} C${m} ${y1} ${m} ${y2} ${x2} ${y2} v${h} C${m} ${y2 + h} ${m} ${y1 + h} ${x1} ${y1 + h}Z`, label, x: x2 + 5, y: y2 + Math.max(7, h / 2 + 4), key, color });
+    flows.push({ path: `M${x1} ${y1} C${m} ${y1} ${m} ${y2} ${x2} ${y2} v${h} C${m} ${y2 + h} ${m} ${y1 + h} ${x1} ${y1 + h}Z`, label, x: x2 + (centered ? 24 : 5), y: centered ? y2 + h / 2 : y2 + Math.max(7, h / 2 + 4), key, color });
   };
-  let from = 20, to = 4, sub = 3;
+  let from = 20, to = 4, rightSlot = 0;
   const scale = 154 / U.length;
   branches.forEach(([key, label, kids], i) => {
     const h = counts[key]! * scale, color = [ink.SKIP, '#8a9c91', ink.FARM][i]!;
     flow(9, 216, from, to + 16, h, color, key, label + ' ' + counts[key]);
     let y = to;
-    kids.forEach(k => { const h = counts[k]! * scale; flow(650, 830, y, sub, h, k === 'watchlist' ? '#8062d9' : color, k, k + ' ' + counts[k]); y += h; sub += Math.max(21, h) + 1; });
+    kids.forEach(k => { const h = counts[k]! * scale, center = 12 + rightSlot++ * 28; flow(650, 830, y, center - h / 2, h, k === 'watchlist' ? '#8062d9' : color, k, k + ' ' + counts[k], true); y += h; });
     from += h; to += h + 7;
   });
   const V = diagnostics.value.typicalMiss, O = diagnostics.odds, Cf = diagnostics.conformal;
