@@ -50,6 +50,10 @@ export default function detailView(universe: any[], board: any[], value: any, ev
         node('div', { class: 'rf' }, node('b', {}, 'Exit actions'), node('span', {}, row.farm_plan.find((step: any) => step.week === 3).action)),
         node('div', { class: 'rf' }, node('b', {}, 'Snapshot flags'), node('span', {}, row.risk_flags.length ? row.risk_flags.map((flag: string) => flag.replaceAll('_', ' ')).join(' · ') : 'No data-triggered exit flag')),
         node('div', { class: 'rf' }, node('b', {}, 'Missing evidence'), node('span', {}, copy.absent.join(' · ') + ': not in snapshot'))),
+      similar: node('div', { class: 'si' }, ...row.farm.similar_pre_token.map(({ slug, distance }: any) => {
+        const p = universe.find(peer => peer.slug === slug);
+        return node('button', { class: 'sc', 'data-slug': slug }, node('b', {}, p.name), node('span', {}, `${p.category} · ${money(p.tvl_usd)} · distance ${distance.toFixed(2)}`));
+      }), node('p', { class: 'tiny' }, evidence.peer_distance)),
       counter: [
         ...(older ? [`${older.name}: no token recorded after ${older.no_token_age_years.toFixed(1)} listing-age years; ${money(older.tvl_usd)} TVL.`] : []),
         `${(100 * eventRate).toFixed(1)}% cohort token rate; ${(100 * rate).toFixed(0)}% among size/age peers. This page never says a token will launch.`,
@@ -94,7 +98,7 @@ export default function detailView(universe: any[], board: any[], value: any, ev
     add('polygon', { points: [[lo, -band], [hi, -band], [hi, band], [lo, band]].map(([a, b]) => [curveX(a), curveY(fitted(a) + b)].join(',')).join(' '), fill: '#b8dfcf', opacity: .5 });
     line(curveX(lo), curveY(fitted(lo)), curveX(hi), curveY(fitted(hi)));
     peers.forEach(p => add('circle', { cx: curveX(log(p.tvl_usd)), cy: curveY(log(p.mcap_usd)), r: 2.6, fill: '#899d91' }));
-    nearest.slice(0, 5).forEach((p: any, index: number) => { const y = 28 + 28 * index; line(curveX(log(p.tvl_usd)), curveY(log(p.mcap_usd)), 356, y - 5); text(364, y, p.name, 'start'); });
+    nearest.slice(0, 5).forEach((p: any, index: number) => { const y = 28 + 28 * index; line(curveX(log(p.tvl_usd)), curveY(log(p.mcap_usd)), 356, y - 5); add('text', { x: 364, y, style: p.name.length > 18 ? 'font-size:16px' : '' }, p.name); });
     text(curveX(log(tv)), curveY(fitted(log(tv))) + 5, '★'); text(280, 188, 'log TVL → / log market cap ↑');
     finish('curve', 560, 194, peerTable);
     const inputs: Record<string, number> = { Intercept: 1, 'Log TVL': log(tv), ['Category: ' + row.category]: 1, '7-day growth': row.change_7d || 0 };

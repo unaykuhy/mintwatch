@@ -6,7 +6,6 @@ const AT=window.mwTable;
 const C=(w,h)=>S('svg',{v:`0 0 ${w} ${h}`,r:'img'}),I=(s,x,y,X,Y)=>A(s,'line',{x1:x,y1:y,x2:X,y2:Y,s:'#899d92'}),J=(s,x,y,w,h,c)=>A(s,'rect',{x,y,w,h,f:c}),X=(s,x,y,v,anchor='middle')=>A(s,'text',{x,y,'text-anchor':anchor},v);
 const H=(s,desc,heads,rows)=>{s.setAttribute('aria-label',desc);return E('figure',null,s,E('figcaption',null,N(desc)),E('details',null,T('summary',M.chartTable),AT(heads,rows)))};
 const iv=R.implied_value_usd,raw=U.find(p=>p.slug===R.slug),dom=([tag,attrs,children])=>E(tag,attrs,children.map(c=>typeof c==='string'?c:dom(c)));
-const Z=items=>items.map(({slug,distance:d})=>({p:U.find(p=>p.slug===slug),distance:d}));
 function chart(key){const pool=D.ui.detailViews,d=pool.rows[R.slug][key],s=C(d.width,d.height);d.nodes.forEach(id=>A(s,...pool.nodes[id]));return H(s,key==='peers'?Q.peer_distance+' Bars = cap/TVL.':cp[key],hd[key],pool.tables[d.table]);}
 function W(items,desc){
  const s=C(560,174),lo=Math.min(0,...items.flatMap(p=>[p.start,p.end])),hi=Math.max(1,...items.flatMap(p=>[p.start,p.end]));
@@ -35,7 +34,7 @@ const plan=window.farmPlan(R),msg=E('span',{'aria-live':'polite',c:'tiny'}),gant
 const farm=B('',gantt,B('pa',K('Export .ics',()=>window.exportPlan(R)),K('Copy checklist',()=>{const s=plan.map(p=>`- [ ] W${p.week} ${p.action} — ${p.why} (${F(p.cost_usd)}, ${p.minutes} min; gate: ${p.gate})`).join('\n');msg.textContent=s;navigator.clipboard?.writeText(s).then(()=>msg.textContent='Checklist copied.').catch(()=>{})}),msg));
 const flags=dom(meta.rules);
 const pc=chart('peers');
-const sim=B('si',Z(f.similar_pre_token).map(({p,distance:d})=>E('button',{c:'sc',o:()=>t.open(p.slug)},T('b',p.name),T('span',`${p.category} · ${F(p.tvl_usd)} · distance ${d.toFixed(2)}`))),N(Q.peer_distance));
+const sim=dom(meta.similar);sim.onclick=e=>{const b=e.target.closest('button');if(b)t.open(b.dataset.slug)};
 const pr=E('details',{c:'rd'},T('summary',`${D.source} · ${D.as_of} · ${D.model_version}`),N('SHA-256 '+D.run_hash),T('pre',JSON.stringify(raw,null,2)));
 const visible=t.visible.some(p=>p.slug===R.slug)?t.visible:RS,index=visible.findIndex(p=>p.slug===R.slug),nav=B('dn',K('← '+(visible[index-1]?.name||'Top'),()=>visible[index-1]&&t.open(visible[index-1].slug)),E('button',{c:'close',t:'Close',o:t.close}),K((visible[index+1]?.name||'End')+' →',()=>visible[index+1]&&t.open(visible[index+1].slug)));
 const head=E('header',{c:'dh'},E('div',null,meta.header.map(dom)),nav);head.querySelector('.crumb').onclick=t.close;
