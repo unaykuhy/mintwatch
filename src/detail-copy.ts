@@ -4,7 +4,7 @@ export default {
   classes: ['value', 'bridge', 'curve', 'launch', 'sensitivity', 'verdict', 'cost', 'heat', 'gantt', 'flags', 'nearest', 'similar', 'provenance'],
   captions: {
     range: 'Outer P10–P90; inner P25–P75. Marker = TVL × fitted multiple × token odds.',
-    bridge: 'Fitted value bridge, log USD; listing-age odds.',
+    bridge: 'Log USD: totals start at zero; × labels show factors connecting consecutive totals. Listing-age odds.',
     curve: 'Priced peers, fitted curve and typical LOO error band; not a confidence interval. Log TVL → / log market cap ↑. Star marks this protocol.',
     ages: 'Token-recorded listing-age histogram; listing age is not launch timing.',
     tornado: 'Coefficient ±1 bootstrap s.e.; largest first; odds fixed, covariance ignored.',

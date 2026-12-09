@@ -18,7 +18,7 @@ const value=B('vf',T('b',F(iv)),chart('range')),bridge=chart('bridge');
 const curve=chart('curve');
 const ages=chart('ages');
 const effects=chart('effects');
-const odds=B('odds-grid',B('og',dom(meta.gauge),T('span','conditional odds')),effects,AT(hd.odds,f.odds_contributions.map(p=>[p.term,p.value,p.direction])),ages,N(meta.agePeerNote));
+const odds=B('odds-grid',B('og',dom(meta.gauge),T('span','conditional odds')),effects,E('details',null,T('summary','Odds inputs'),AT(hd.odds,f.odds_contributions.map(p=>[p.term,p.value,p.direction]))),ages,N(meta.agePeerNote));
 const tn=chart('tornado');
 const verdict=B('vx',T('span',f.verdict,'verdict '+f.verdict.toLowerCase()),T('b',`${F(f.net_usd)} net · ${F(f.net_per_hour)}/h`),N(M.verdict[f.verdict]),N(`${F(fs.capital_usd)} · ${fs.horizon_weeks} wk · ${(fs.drop_share*100).toFixed(1)}% drop. Costs/risk assumed.`));
 let total=0;
