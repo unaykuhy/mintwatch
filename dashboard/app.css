@@ -161,6 +161,9 @@ dialog::backdrop{background:#060a13bb}
 .odds-grid{display:grid;grid-template-columns:120px 1fr;gap:8px}
 .odds-grid>.og{grid-row:span 2}
 .odds-grid>figure:nth-last-of-type(1),.odds-grid>p{grid-column:1/-1}
+.odds-grid>details :is(th,td){padding:3px 6px}
+.d-launch{container-type:inline-size}
+@container(min-width:850px){.odds-grid{grid-template-columns:120px minmax(0,1fr) minmax(0,1.2fr)}.odds-grid>.og{grid-row:auto}}
 .og>span{display:block;color:var(--m);font-size:13px}
 .d-launch svg,.d-sensitivity svg,.d-cost svg{max-width:560px}
 .vx>b{display:block;font:28px var(--f)}
